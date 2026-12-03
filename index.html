@@ -925,11 +925,15 @@ setup=async function(){
   S.fast=P.get('fast')==='1';S.auditLen=120000; // the audit always lasts 2 minutes
   /* one audit per participant for the whole session; its earliest moment depends on the
      participant number (P1 -> 3 min, P2 -> 5 min, P3 -> 7 min, ...) and shifts +2 min per block */
-  S.pnum=parseInt(String(S.pid).replace(/\D/g,''),10);
+  const idm=String(S.pid).match(/^[Pp]?(\d{1,3})$/);   // accept only explicit IDs like P1, P01, 7; never digits from the random timestamp fallback
+  S.pnum=idm?+idm[1]:0;
   if(!S.pnum){try{const k='inspection_pnum';S.pnum=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,String(S.pnum))}catch(e){S.pnum=1+Math.floor(Math.random()*20)}}
   {const blkDur=S.blockMs,ablk=1+Math.floor(Math.random()*3);
-   const minMs=Math.min(12*60000,(3+2*(S.pnum-1)+2*(ablk-1))*60000);   // min 3 min for P1, 5 for P2, ... +2 min per block, capped at 12 min
-   S.auditPlan={block:ablk,at:minMs+Math.random()*(0.99*blkDur-minMs),pnum:S.pnum,minMin:minMs/60000};
+   const minMs=Math.min(Math.floor(0.8*blkDur),12*60000,(3+2*(S.pnum-1)+2*(ablk-1))*60000);   // min 3 min for P1, 5 for P2, ... +2 min per block, capped
+   const at=minMs+Math.random()*Math.max(0,0.99*blkDur-minMs);
+   S.auditPlan={block:ablk,at,pnum:S.pnum,minMin:minMs/60000};
+   if(P.get('auditblock')||P.get('auditat')){S.auditPlan.block=Math.min(3,Math.max(1,+(P.get('auditblock')||ablk)));S.auditPlan.at=Math.min(0.99*blkDur,Math.max(60000,(+P.get('auditat')||at/60000)*60000))}   // test hook: ?auditblock=2&auditat=4
+   console.log('[audit] planned: block '+S.auditPlan.block+' at '+(S.auditPlan.at/60000).toFixed(2)+' min into the block (pnum='+S.pnum+', pid='+S.pid+')');
    logEvent('audit_plan',{...S.auditPlan});}
   logEvent('study5_meta',{pid:S.pid,session:S.session,arm:S.armKey,fast:S.fast});
   S.probes.push({type:'meta',pid:S.pid,session:S.session,arm:S.armKey});
