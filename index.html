@@ -368,14 +368,14 @@ async function vasScreen(tag,block){
 async function familiarise(famB){
   const ar=S.arm.res==='ar';
   show(`<div class="card"><h1>Your guidance for the next block</h1>
-  <p>${ar?'In the next block you will also see <b>AR guidance</b> on top of each board. In the lab this appears in the HoloLens over the board; here it is drawn on the screen. Cyan outlines show where each part belongs, and the arrow shows where its marked end should point. Next to each striped part it shows the colour stripes that belong there.':'In the next block you will also have an <b>on-screen manual</b> beside each board. It shows, for one pair of numbered areas at a time, where each marked end should point and which colour stripes belong at each position. Click a number on its small map to change the area.'}</p>
+  <p>${ar?'In the next block you will also see <b>AR guidance</b> on top of each board. In the lab this appears in the HoloLens over the board; here it is drawn on the screen. Cyan outlines show where each part belongs, and the arrow shows where its marked end should point. Next to each striped part it shows the colour stripes that belong there.':'In the next block you will use the <b>printed reference sheet</b> for the other board type, which is already on your desk.'}</p>
   <p><b>The guidance never tells you whether a board is correct.</b> You still decide. The next block also uses the <b>other type of board</b>.</p>
   <p>Try it on two practice boards now. There is no time limit and no feedback.</p>
   <div class="row"><button class="primary big" id="n">Start</button>${skipBtn()}</div></div>`);
   const skip=await new Promise(r=>{$('#n').onclick=()=>r(false);if($('#skip'))$('#skip').onclick=()=>r(true)});if(skip)return;
   for(let i=0;i<2;i++){const b=makeBoard(famB),marks={};let page=0;
     await new Promise(res=>{const draw=()=>{show(`<div class="hud"><span class="pill">Familiarisation ${i+1} of 2</span><span class="pill btype">Board type ${famB.name}</span><span class="pill ${ar?'gd-on':'gd-paper'}">Guidance on</span></div>
-      <div class="work"><div class="boardwrap">${boardSVG(famB,b,{interactive:true,marks,overlay:ar})}</div>${ar?'':`<div class="manual" id="man">${manualHTML(famB,page)}</div>`}</div>
+      <div class="work"><div class="boardwrap">${boardSVG(famB,b,{interactive:true,marks,overlay:ar})}</div></div>
       <div class="actions"><button class="primary big" id="sb">${i===1?'Done':'Next board'}</button><span class="hint">Click a part to mark a defect.</span></div>`);
       bindHits(()=>marks,draw);$('#sb').onclick=res;
       if(!ar)document.querySelectorAll('#man [data-p]').forEach(t=>t.onclick=()=>{page=+t.dataset.p;draw()})};draw()})}
@@ -526,7 +526,7 @@ async function runBlock(n,fam,guidance,outages){
   const dur=S.blockMs;let elapsed=0,last=performance.now(),paused=false,ended=false,midDone=outages.length>0,lastSec=-1;
   let available=guidance!=='none',page=0,boardNo=0,submitted=0,unchecked=0;
   const paced=S.pace!=='off',calib=S.pace==='cal'&&n===1;let dl=S.dl;const dlHist=[];let bDl=null;
-  const probeAt=P.get('noprobe')?[]:[.4+Math.random()*.2].map(f=>f*dur);
+  const probeAt=(P.get('noprobe')||!S.auditPlan||S.auditPlan.block!==n)?[]:[S.auditPlan.at];
   let vasAt=null;
   let b,marks,bStart,bOut;
   const newBoard=()=>{b=makeBoard(fam);marks={};bStart=elapsed;bOut=!available&&guidance!=='none';boardNo++;bDl=paced?dl*(1.2+Math.random()*0.9):null;lastSec=-1;if(S.kinMark)S.kinMark('board_shown',boardNo)};
@@ -544,7 +544,7 @@ async function runBlock(n,fam,guidance,outages){
     if(S.kin)S.kin.ctx={boardNo,truth:b.truth,part:null};
     $('#bw').innerHTML=boardSVG(fam,b,{interactive:true,marks,overlay:showOv,boardNo})+(guidance==='ar'&&!available?`<div class="ar-banner">GUIDANCE UNAVAILABLE</div>`:'');
     bindHits(()=>marks,drawBoard);
-    const mw=$('#mw');if(guidance==='paper'){mw.className='manual';mw.innerHTML=manualHTML(fam,page)+(available?'':`<div class="shutter">Guidance unavailable</div>`);
+    const mw=$('#mw');if(false){mw.className='manual';mw.innerHTML=manualHTML(fam,page)+(available?'':`<div class="shutter">Guidance unavailable</div>`);
       mw.querySelectorAll('[data-p]').forEach(t=>t.onclick=()=>{page=+t.dataset.p;drawBoard()})}else{mw.className='';mw.innerHTML=''}
     drawGuidanceLabel()};
   drawBoard();
@@ -589,7 +589,7 @@ async function runBox(n,fam,guidance,outages){
   const dur=S.blockMs;let elapsed=0,last=performance.now(),paused=false,ended=false,midDone=outages.length>0,lastSec=-1;
   let available=guidance!=='none',page=0,boardNo=0,submitted=0,unchecked=0,lastSent=0;
   const paced=S.pace!=='off',calib=S.pace==='cal'&&n===1;let dl=S.dl;const dlHist=[];const arrDl=paced?Math.max(dl,25000):dl;let nextArr=arrDl;   // box mode: never faster than one board per 25 s
-  const probeAt=P.get('noprobe')?[]:[.4+Math.random()*.2].map(f=>f*dur);
+  const probeAt=(P.get('noprobe')||!S.auditPlan||S.auditPlan.block!==n)?[]:[S.auditPlan.at];
   let vasAt=null;
   const box=[];let cur=null;
   logEvent('block_start',{block:n,guidance,family:fam.name,layout:'box',pace_ms:Math.round(dl)});
@@ -607,7 +607,7 @@ async function runBox(n,fam,guidance,outages){
     $('#bw').innerHTML=cur?boardSVG(fam,cur.b,{interactive:true,marks:cur.marks,overlay:showOv,boardNo:cur.no})+(guidance==='ar'&&!available?`<div class="ar-banner">GUIDANCE UNAVAILABLE</div>`:''):`<div class="empty">Pick a board from the box</div>`;
     if(cur)bindHits(()=>cur.marks,()=>{drawBoard();drawBox()});
     $('#sb').disabled=!cur;$('#pb').disabled=!cur;$('#cl').disabled=!cur;
-    const mw=$('#mw');if(guidance==='paper'){mw.className='manual';mw.innerHTML=manualHTML(fam,page)+(available?'':`<div class="shutter">Guidance unavailable</div>`);
+    const mw=$('#mw');if(false){mw.className='manual';mw.innerHTML=manualHTML(fam,page)+(available?'':`<div class="shutter">Guidance unavailable</div>`);
       mw.querySelectorAll('[data-p]').forEach(t=>t.onclick=()=>{page=+t.dataset.p;drawBoard()})}else{mw.className='';mw.innerHTML=''}
     drawGuidanceLabel()};
   const drawBox=()=>{const el=$('#box');if(!el)return;
@@ -923,6 +923,14 @@ setup=async function(){
   await _setup();
   S.pid=P.get('id')||('P'+Date.now().toString(36));S.session=P.get('session')||'';
   S.fast=P.get('fast')==='1';S.auditLen=120000; // the audit always lasts 2 minutes
+  /* one audit per participant for the whole session; its earliest moment depends on the
+     participant number (P1 -> 3 min, P2 -> 5 min, P3 -> 7 min, ...) and shifts +2 min per block */
+  S.pnum=parseInt(String(S.pid).replace(/\D/g,''),10);
+  if(!S.pnum){try{const k='inspection_pnum';S.pnum=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,String(S.pnum))}catch(e){S.pnum=1+Math.floor(Math.random()*20)}}
+  {const blkDur=S.blockMs,ablk=1+Math.floor(Math.random()*3);
+   const minMs=Math.min(12*60000,(3+2*(S.pnum-1)+2*(ablk-1))*60000);   // min 3 min for P1, 5 for P2, ... +2 min per block, capped at 12 min
+   S.auditPlan={block:ablk,at:minMs+Math.random()*(0.99*blkDur-minMs),pnum:S.pnum,minMin:minMs/60000};
+   logEvent('audit_plan',{...S.auditPlan});}
   logEvent('study5_meta',{pid:S.pid,session:S.session,arm:S.armKey,fast:S.fast});
   S.probes.push({type:'meta',pid:S.pid,session:S.session,arm:S.armKey});
 };
