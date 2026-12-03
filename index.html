@@ -714,6 +714,17 @@ function summarise(){
   return rows;
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+/* ---- central results collection: paste your collector URL below (e.g. a Google Apps Script web app) ---- */
+const RESULTS_ENDPOINT='https://script.google.com/macros/s/AKfycbxGb5vNetItqTLgpTmPGLOj0AuxzsfBZcIncymKcI9N5O4AOfXyVB_yOe0liJUMxJCw/exec';   // e.g. 'https://script.google.com/macros/s/AKfycb.../exec'  — leave empty to disable auto-send
+function sendToServer(payload,tag){
+  if(!RESULTS_ENDPOINT)return false;
+  try{
+    const body=JSON.stringify({tag:tag,pid:S.pid||'',session:S.session||'',sentAt:ts(),data:payload});
+    if(navigator.sendBeacon&&navigator.sendBeacon(RESULTS_ENDPOINT,body))return true;
+    fetch(RESULTS_ENDPOINT,{method:'POST',mode:'no-cors',body:body}).catch(()=>{});
+    return true;
+  }catch(e){return false}
+}
 async function results(){
   S.sessionEnd=ts();
   const TT=[1,2,3].filter(n=>S.times[n]).map(n=>{const t=S.times[n];return{block:n,start:t.start,end:t.end,duration:t.endMs?hms(t.endMs-t.startMs):'–'}});
@@ -739,10 +750,14 @@ async function results(){
   ${R.filter(r=>r.g!=='none').map(r=>`<tr><td>${r.n}</td><td>${r.outN}</td><td>${r.detOut} vs ${r.detIn}</td><td>${r.tOut} vs ${r.tIn}</td></tr>`).join('')||'<tr><td colspan="4">No outages in this treatment condition.</td></tr>'}</table>
   <p class="muted" style="font-size:.85rem">Stress ratings are 0–100. </p>
   <p style="margin-top:12px"><b>Please download your data file (answers, performance metrics, timings, events) with the buttons below and send it to <a href="mailto:michela.carraro@neoma-bs.fr">michela.carraro@neoma-bs.fr</a>.</b></p>
+  <p class="muted" id="sentstat" style="margin-top:12px"></p>
   <div class="row" style="margin-top:12px"><button class="primary" id="dj">Download data (JSON)</button><button class="primary" id="da">Download all (CSV)</button><button id="dc">Download boards (CSV)</button><button id="dt">Download block times (CSV)</button><button id="re">Start again</button></div></div>`);
   const clean=S.boards.map(({_b,_m,...r})=>r);
   const stamp=ts().slice(0,16).replace(/[:/ ]/g,'-');
-  $('#dj').onclick=()=>download(`inspection_${S.armKey}_${stamp}.json`,JSON.stringify({condition:S.armKey,sessionStart:S.sessionStart,sessionEnd:S.sessionEnd,blockTimes:TT,blockSeconds:S.blockMs/1000,boards:clean,questionnaires:S.qs,vas:S.vas,ruleKnowledge:S.recall,probes:S.probes,events:S.events,summary:R},null,2),'application/json');
+  const fullData={condition:S.armKey,pid:S.pid,session:S.session,sessionStart:S.sessionStart,sessionEnd:S.sessionEnd,blockTimes:TT,blockSeconds:S.blockMs/1000,boards:clean,questionnaires:S.qs,vas:S.vas,ruleKnowledge:S.recall,probes:S.probes,events:S.events,summary:R,grade:grade,totPts:totPts,maxPts:maxPts};
+  const sent=sendToServer(fullData,'final');
+  const ss=$('#sentstat');if(ss)ss.textContent=sent?'Your data was also sent automatically to the experimenter.':'Automatic sending is not configured; please download the file below and email it to the experimenter.';
+  $('#dj').onclick=()=>download(`inspection_${S.armKey}_${stamp}.json`,JSON.stringify(fullData,null,2),'application/json');
   $('#dc').onclick=()=>{const keys=[...new Set(clean.flatMap(r=>Object.keys(r)))];download(`inspection_${S.armKey}_${stamp}.csv`,[keys.join(',')].concat(clean.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))).join('\n'),'text/csv')};
   $('#dt').onclick=()=>download(`inspection_${S.armKey}_${stamp}_block_times.csv`,['condition,block,start,end,duration'].concat(TT.map(t=>[S.armKey,t.block,t.start,t.end||'',t.duration].join(','))).join('\n'),'text/csv');
   $('#da').onclick=()=>{const rows=[];for(const b of clean)rows.push({section:'board',clock:ts(new Date(S.start+(b.start_s||0)*1000)),...b});for(const q of S.qs)rows.push({section:'questionnaire',...q});for(const v of S.vas)rows.push({section:'vas',...v});for(const rc of S.recall)rows.push({section:'rule_knowledge',...rc});for(const p of S.probes)rows.push({section:'probe',...p});for(const e of S.events)rows.push({section:'event',...e});const keys=['section','clock'].concat([...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>k!=='section'&&k!=='clock'));download(`inspection_${S.armKey}_${stamp}_all.csv`,[keys.join(',')].concat(rows.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))).join('\n'),'text/csv')};
@@ -1048,7 +1063,7 @@ window.addEventListener('keydown',e=>{
     d.textContent='alive '+ts()+(last?' · last: '+last.type:'')+(S.paused?' · PAUSED':'')+(document.hidden?' · TAB HIDDEN':'');
     d.style.color=S.paused?'#f66':(document.hidden?'#fd3':'#7f7');
     try{if(S.pid)localStorage.setItem('inspection_autosave',JSON.stringify(snapshot()))}catch(e){}
-    try{if(S.pid&&(beat++%5===0)&&navigator.sendBeacon)navigator.sendBeacon('/autosave?pid='+encodeURIComponent(S.pid),JSON.stringify(snapshot()))}catch(e){}},1000);
+    try{if(S.pid&&(beat++%30===0))sendToServer(snapshot(),'autosave')}catch(e){}},1000);
   window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='a'||e.key==='A')){try{navigator.clipboard.writeText(JSON.stringify(snapshot()))}catch(_){}}});
 })();
 })();
