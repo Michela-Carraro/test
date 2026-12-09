@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Board Inspection Study – Trial Version</title>
+<style>
+:root{--bg:#eef0ee;--ink:#1c2226;--muted:#5f6970;--card:#fff;--line:#d5dad6;--accent:#1f5f8b;--danger:#c0392b;--ok:#2e7d4f;--warn:#b7791f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin:0 auto 16px;max-width:760px}
+h1{font-size:1.5rem;margin:0 0 10px}h2{font-size:1.2rem;margin:0 0 10px}h3{font-size:1rem;margin:16px 0 6px}
+p{margin:0 0 10px}.muted{color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:9px 16px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.big{padding:12px 26px;font-size:1.05rem}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.labnote,.co{background:#f4effb;border:2px dashed #7a4fc0;padding:8px 12px;border-radius:8px;font-size:.85rem;color:#44207f;margin:10px 0}
+.co h3{margin-top:10px}.co>*:first-child{margin-top:0}
+.cotag{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;background:#7a4fc0;color:#fff;border-radius:4px;padding:1px 6px;margin-bottom:6px}
+body.part .labnote,body.part .co{display:none}
+.example{background:#eef3f7;border-left:4px solid #1f5f8b;padding:8px 12px;border-radius:0 8px 8px 0;font-size:.9rem;margin:10px 0}
+.znum{display:inline-block;min-width:26px;text-align:center;font:700 .95rem system-ui,sans-serif;background:#e0c878;border:1px solid #8a7a4a;border-radius:4px;padding:1px 6px;margin:8px 0 3px}
+.reflab{font-size:.8rem;font-weight:700;color:#5f6970;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.refchips{font-size:.8rem;margin:4px 0}
+.skip{font-size:.8rem;padding:5px 10px;color:#44207f;border:2px dashed #7a4fc0;background:#f4effb}
+label.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 0}
+select{font:inherit;padding:6px}
+/* HUD */
+.hud{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#1c2226;color:#e9eef0;border-radius:10px;padding:8px 14px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.hud .pill{background:#2b3439;border-radius:6px;padding:4px 10px}
+.hud .timer{font-size:1.25rem;font-weight:700;letter-spacing:.03em}
+.hud .timer.low{color:#ff7b6b}
+.hud .gd-on{color:#7fe3ff}.hud .gd-paper{color:#f3d08a}.hud .gd-off{color:#ff8a7a;font-weight:700}.hud .gd-none{color:#aab3b8}
+.work{display:flex;gap:12px;align-items:flex-start}
+.boardwrap{flex:1;min-width:0;position:relative}
+.boardwrap svg{width:100%;height:auto;max-height:max(260px,calc(100vh - 185px));display:block;border-radius:10px;user-select:none}
+#app:has(.hud){max-width:none;padding:10px 14px}
+.boxwrap~.work .boardwrap svg{max-height:max(260px,calc(100vh - 335px))}
+.boxwrap~.work .empty{aspect-ratio:auto;height:max(260px,calc(100vh - 335px))}
+.manual{width:330px;flex:none;background:#fbf6e9;border:1px solid #dccfaa;border-radius:6px;box-shadow:2px 3px 10px rgba(0,0,0,.12);font-family:Georgia,serif;position:relative;min-height:300px}
+.manual .mhead{padding:10px 12px;border-bottom:1px solid #e3d7b5;font-weight:700;font-size:.95rem}
+.manual .tabs{display:flex;border-bottom:1px solid #e3d7b5}
+.manual .tabs button{flex:1;border:none;border-radius:0;background:transparent;padding:7px 4px;font-family:Georgia,serif;font-size:.82rem;color:#6b5b2e}
+.manual .tabs button.on{background:#efe4c5;font-weight:700}
+.manual .mbody{padding:10px 12px;font-size:.84rem}
+.manual table{width:100%;border-collapse:collapse}
+.manual td{padding:4px 3px;border-bottom:1px dotted #d8c99f;vertical-align:top}
+.manual td:first-child{font-family:ui-monospace,monospace;font-weight:700;width:36px}.manual td:nth-child(2){width:52px}.manual td svg{display:block;background:#1f6b3a;border-radius:4px}
+.chip{display:inline-block;width:10px;height:10px;border:1px solid #555;border-radius:2px;vertical-align:-1px;margin-right:1px}
+.shutter{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#3b3f42,#3b3f42 10px,#45494c 10px,#45494c 20px);color:#ffd2cc;display:flex;align-items:center;justify-content:center;text-align:center;font:700 1rem system-ui;border-radius:6px;padding:20px}
+.actions{display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.hint{font-size:.85rem;color:var(--muted)}
+.ar-banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(160,25,25,.92);color:#fff;font-weight:700;padding:8px 16px;border-radius:8px;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+@keyframes flick{0%,100%{opacity:.95}50%{opacity:.82}}
+.holo{animation:flick 2.4s ease-in-out infinite}
+.bbar{height:14px;background:#d9dedb;border-radius:7px;overflow:hidden;margin-bottom:10px}
+.bbar div{height:100%;width:100%;background:#2e7d4f;transition:width .2s linear}
+.bbar div.mid{background:#b7791f}.bbar div.low{background:#c0392b}
+.hud .btype{background:#f2d27a;color:#3d3216;font-weight:800}
+.hud .un{color:#ff8a7a;font-weight:700}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:70;background:#1c2226;color:#fff;padding:10px 18px;border-radius:8px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.35);max-width:90vw;text-align:center}
+.toast.bad{background:#c0392b}.toast.audit{background:#7a4a00}
+.boxwrap{background:#b9a47a;border:3px solid #8a7648;border-radius:10px;padding:8px 8px 4px;margin-bottom:10px;box-shadow:inset 0 3px 10px rgba(0,0,0,.25)}
+.boxwrap .bt{font-size:.75rem;font-weight:700;color:#3d3216;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+#box{display:flex;gap:8px;overflow-x:auto;min-height:104px;padding-bottom:6px}
+.bcard{flex:none;width:108px;background:#fff;border:3px solid #fff;border-radius:8px;padding:4px;cursor:pointer;position:relative}
+.bcard .th svg{width:100%;height:auto;display:block;border-radius:4px;pointer-events:none}
+.bcard .bl{font-size:.72rem;margin:3px 0;white-space:nowrap}
+.bcard.cur{border-color:#1f5f8b;box-shadow:0 0 0 3px rgba(31,95,139,.35)}
+.bcard.urg{border-color:#c0392b;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(192,57,43,.35)}}
+.utag{position:absolute;top:-2px;right:-2px;background:#c0392b;color:#fff;font-size:.65rem;font-weight:800;padding:2px 6px;border-radius:0 6px 0 6px;z-index:2}
+.cbar{height:6px;background:#e3e6e4;border-radius:3px;overflow:hidden}
+.cbar div{height:100%;width:100%;background:#2e7d4f}.cbar div.mid{background:#b7791f}.cbar div.low{background:#c0392b}
+.empty{aspect-ratio:780/482;border:3px dashed #9aa3a0;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#5f6970;font-size:1.1rem;font-weight:600;text-align:center;padding:20px}
+/* popover */
+.pop{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.2);padding:6px;width:220px}
+.pop button{display:block;width:100%;text-align:left;border:none;padding:8px 10px;border-radius:6px}
+.pop button:hover{background:#eef3f7}
+.pop .t{font-size:.75rem;color:var(--muted);padding:4px 10px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(20,25,28,.6);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal .card{max-width:520px;width:100%}
+/* sliders */
+.q{margin:14px 0}
+.q .ql{font-weight:600;margin-bottom:4px}
+.q input[type=range]{width:100%}
+.q .ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.q{margin:14px 0}
+.q .ql{font-weight:600;margin-bottom:4px}
+.q input[type=range]{width:100%}
+.q .ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.qv{display:inline-block;min-width:34px;text-align:center;background:var(--accent);color:#fff;font-weight:700;border-radius:6px;padding:1px 8px;margin-left:6px;font-variant-numeric:tabular-nums}
+.likert{display:flex;gap:4px}
+.likert label{flex:1;text-align:center;border:1px solid var(--line);border-radius:6px;padding:6px 0;cursor:pointer;font-size:.85rem}
+.likert input{display:none}
+.likert input:checked+span{font-weight:700;color:#fff}
+.likert label:has(input:checked){background:var(--accent);border-color:var(--accent);color:#fff}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:12px 0}
+.gal{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:.85rem}
+.gal svg{width:100%;height:auto;background:#1f6b3a;border-radius:6px}
+table.res{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0}
+table.res th,table.res td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.rest{font-size:2.4rem;font-weight:700;text-align:center;margin:18px 0;font-variant-numeric:tabular-nums}
+.speaker{display:inline-block;padding:3px 8px;background:#e7eef4;border-radius:6px;font-size:.8rem;color:var(--accent);margin-bottom:8px}
+@media (max-width:820px){.work{flex-direction:column}.manual{width:100%}}
+.ytwrap{position:relative;padding-top:56.25%;margin:10px 0;background:#000;border-radius:8px}.ytwrap:fullscreen{padding-top:0;border-radius:0}.ytwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ============================== helpers ============================== */
+const $=s=>document.querySelector(s);
+const app=()=>$('#app');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pick=(a,r=Math.random)=>a[Math.floor(r()*a.length)];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const P=new URLSearchParams(location.search);
+console.log('[board-inspection-study] build 2026-12-02g');
+const S={times:{},sessionStart:ts(),draw:8,layout:'b23',pace:'cal',dl:60000,dlMin:14000,dlMax:150000,arm:null,armKey:null,blockMs:900000,outageMs:20000,sound:true,tester:false,
+  boards:[],events:[],qs:[],vas:[],recall:[],review:null,start:Date.now(),drawn:null,flags:0,probes:[],defenseScore:null};
+const ARMS={
+  A:{name:'A · AR, removed in Block 3',res:'ar',withdrawn:true},
+  B:{name:'B · On-screen manual, removed in Block 3',res:'paper',withdrawn:true},
+  C:{name:'C · AR, kept in Block 3',res:'ar',withdrawn:false},
+  D:{name:'D · On-screen manual, kept in Block 3',res:'paper',withdrawn:false}};
+function p2(x){return String(x).padStart(2,'0')}
+function ts(d=new Date()){return`${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`}
+function hms(ms){const s=Math.round(ms/1000);return`${p2(Math.floor(s/3600))}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}`}
+function logEvent(type,data={}){const now=new Date();S.events.push({t:Date.now()-S.start,clock:ts(now),type,...data});
+  if(type==='block_start')S.times[data.block]={block:data.block,start:ts(now),end:null,startMs:+now,endMs:null};
+  if(type==='block_end'&&S.times[data.block]){S.times[data.block].end=ts(now);S.times[data.block].endMs=+now}}
+
+window.addEventListener('error',e=>{try{S.events.push({t:Date.now()-S.start,clock:ts(),type:'js_error',msg:String(e.message||e)})}catch(_){}});
+window.addEventListener('unhandledrejection',e=>{try{S.events.push({t:Date.now()-S.start,clock:ts(),type:'js_rejection',msg:String(e.reason&&e.reason.stack||e.reason)})}catch(_){}});
+document.addEventListener('visibilitychange',()=>{try{logEvent('visibility',{hidden:document.hidden})}catch(_){}});
+/* sound */
+let AC=null;
+function beep(f=660,d=.15,v=.08,type='sine'){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d+.02)}catch(e){}}
+function speak(text){return new Promise(res=>{if(!S.sound||!('speechSynthesis' in window)){res();return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=.95;u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,25000)}catch(e){res()}})}
+
+/* ============================== boards ============================== */
+const W=780,H=482;
+const RV=[{c:['brown','black','red'],l:'1 kΩ',s:'1k'},{c:['red','red','red'],l:'2.2 kΩ',s:'2.2k'},{c:['yellow','violet','red'],l:'4.7 kΩ',s:'4.7k'},
+  {c:['brown','black','orange'],l:'10 kΩ',s:'10k'},{c:['orange','orange','brown'],l:'330 Ω',s:'330'},{c:['green','blue','brown'],l:'560 Ω',s:'560'}];
+const COL={black:'#111',brown:'#7a4a1e',red:'#d12b2b',orange:'#f08a1c',yellow:'#f2d21b',green:'#2f9e44',blue:'#2a62d6',violet:'#8a3fd1',gold:'#c9a227'};
+function shadeColor(hex,f){const n=parseInt(hex.slice(1),16);const r=Math.min(255,Math.round(((n>>16)&255)*f)),g=Math.min(255,Math.round(((n>>8)&255)*f)),b=Math.min(255,Math.round((n&255)*f));return`rgb(${r},${g},${b})`}
+const DEF={WAY:'Wrong orientation',VAL:'Wrong color stripes',MIS:'Missing part',BRG:'Solder blob',BRN:'Burn mark'};
+const SHORT={WAY:'ORIENT.',VAL:'STRIPES',MIS:'MISSING',BRG:'BLOB',BRN:'BURN'};
+const DIRW={0:'to the right',90:'down',180:'to the left',270:'up'};
+const BURNDEF='<defs><radialGradient id="burn"><stop offset="0" stop-color="#0b0704" stop-opacity=".95"/><stop offset=".55" stop-color="#3b2410" stop-opacity=".8"/><stop offset="1" stop-color="#3b2410" stop-opacity="0"/></radialGradient></defs>';
+const POS=[[62,64],[178,70],[116,160]];
+const DIR={0:'right',90:'bottom',180:'left',270:'top'};
+const zoneXY=z=>[22+(z%3)*248,22+Math.floor(z/3)*224];
+
+function makeFamily(name,seed){
+  const r=mulberry32(seed),comps=[],cnt={R:0,C:0,D:0,U:0};
+  for(let z=0;z<6;z++){const[zx,zy]=zoneXY(z);let hasU=false;
+    for(let p=0;p<3;p++){let t=pick(['R','R','C','C','D','U'],r);if(t==='U'&&hasU)t=pick(['R','C','D'],r);if(t==='U')hasU=true;
+      cnt[t]++;comps.push({id:comps.length,t,label:t+cnt[t],zone:z,x:zx+POS[p][0],y:zy+POS[p][1],
+        a:t==='R'?pick([0,90],r):pick([0,90,180,270],r),v:t==='R'?Math.floor(r()*RV.length):null})}}
+  const traces=[];for(let i=0;i<22;i++){const x1=20+r()*740,y1=20+r()*440,x2=x1+(r()-.5)*260,y2=y1;traces.push(`M${x1|0},${y1|0} H${x2|0} V${(y1+(r()-.5)*160)|0}`)}
+  return{name,comps,traces};
+}
+function makeBoard(fam,n){
+  if(n==null){const u=Math.random();n=u<.2?0:u<.55?1:u<.85?2:3}
+  const comps=fam.comps.map(c=>({...c})),truth={};
+  const ids=fam.comps.map(c=>c.id).sort(()=>Math.random()-.5).slice(0,n);
+  for(const id of ids){const c=comps[id];const spec=c.t==='R'?'VAL':'WAY';
+    const d=Math.random()<.8?spec:pick(['MIS','BRG','BRN']);truth[id]=d;
+    if(d==='WAY')c.a=(c.a+(c.t==='U'?pick([90,180,270]):180))%360;
+    else if(d==='VAL'){const u=Math.random();
+      if(u<.5&&new Set(RV[c.v].c).size>1){c.variant='order';const a=RV[c.v].c.slice();let s,k=0;do{s=a.slice();for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=s[i];s[i]=s[j];s[j]=t}}while(s.join()===a.join()&&++k<25);c.stripes=s}   // never reshuffle a single-colour stripe set (would loop forever); those fall through to the shade branch below
+      else c.v=(c.v+1+Math.floor(Math.random()*(RV.length-1)))%RV.length}   // wrong colour set (another resistor value); shade variants removed on request
+    else if(d==='MIS')c.missing=true;else if(d==='BRG')c.bridge=true;else c.burn=true}
+  return{fam:fam.name,comps,truth,n};
+}
+function padsSVG(t){if(t==='U'){let s='';for(let i=0;i<4;i++){const x=-21+i*14;s+=`<rect x="${x-3}" y="-27" width="6" height="9" fill="#c9a24a"/><rect x="${x-3}" y="18" width="6" height="9" fill="#c9a24a"/>`}return s}
+  return`<rect x="-40" y="-6" width="11" height="12" rx="2" fill="#c9a24a"/><rect x="29" y="-6" width="11" height="12" rx="2" fill="#c9a24a"/>`}
+function bodySVG(c){
+  if(c.t==='R'){const b=c.stripes||RV[c.v].c;return`<line x1="-31" y1="0" x2="31" y2="0" stroke="#c8ccd0" stroke-width="2.5"/><rect x="-22" y="-8" width="44" height="16" rx="6" fill="#dcc79f" stroke="#a8916a"/>`+
+    b.map((k,i)=>`<rect x="${-11.5+i*9}" y="-8" width="5" height="16" fill="${COL[k]}"/>`).join('')}
+  if(c.t==='C')return`<line x1="-31" y1="0" x2="31" y2="0" stroke="#c8ccd0" stroke-width="2.5"/><rect x="-20" y="-11" width="40" height="22" rx="5" fill="#2c4f9e" stroke="#1b346e"/><rect x="9" y="-11" width="11" height="22" rx="3" fill="#e4eaf6"/>`;
+  if(c.t==='D')return`<line x1="-31" y1="0" x2="31" y2="0" stroke="#c8ccd0" stroke-width="2.5"/><rect x="-18" y="-7" width="36" height="14" rx="3" fill="#1b1b1b"/><rect x="9" y="-7" width="5" height="14" fill="#cfcfcf"/>`;
+  let pins='';for(let i=0;i<4;i++){const x=-21+i*14;pins+=`<rect x="${x-2.5}" y="-25" width="5" height="7" fill="#b9bec3"/><rect x="${x-2.5}" y="18" width="5" height="7" fill="#b9bec3"/>`}
+  return pins+`<rect x="-32" y="-20" width="64" height="40" rx="3" fill="#232526"/><path d="M32,-10 A10,10 0 0 0 32,10 Z" fill="#f2f4f5"/>`;
+}
+function compSVG(c){
+  const vert=c.a%180===90,ly=vert?(c.t==='U'?46:50):(c.t==='U'?40:26);
+  let s=`<g transform="translate(${c.x},${c.y}) rotate(${c.a})">${padsSVG(c.t)}${c.missing?'':bodySVG(c)}`;
+  if(c.bridge)s+=c.t==='U'?`<ellipse cx="-14" cy="-24" rx="12" ry="5" fill="#dfe3e7" stroke="#9aa3aa"/>`:`<ellipse cx="34" cy="10" rx="8" ry="13" fill="#dfe3e7" stroke="#9aa3aa"/>`;
+  s+='</g>';
+  if(c.burn)s+=`<circle cx="${c.x-3}" cy="${c.y-2}" r="25" fill="url(#burn)"/>`;
+  s+=`<text x="${c.x}" y="${c.y+ly}" font-size="11" text-anchor="middle" fill="#e6f2e6" font-family="ui-monospace,monospace">${c.label}</text>`;
+  return s;
+}
+function overlaySVG(fam){
+  const cy='#4fe3ff';let s=`<g class="holo" pointer-events="none">`;
+  for(let z=0;z<6;z++){const[zx,zy]=zoneXY(z);s+=`<rect x="${zx+3}" y="${zy+3}" width="234" height="208" rx="10" fill="none" stroke="${cy}" stroke-width="1.5" stroke-dasharray="6 5" opacity=".75"/><rect x="${zx+8}" y="${zy+8}" width="24" height="18" rx="8" fill="${cy}" opacity=".85"/><text x="${zx+20}" y="${zy+21.5}" font-size="12" font-weight="700" text-anchor="middle" fill="#05313b">${z+1}</text>`}
+  for(const c of fam.comps){const dim={R:[48,20],C:[44,26],D:[40,18],U:[68,44]}[c.t];
+    s+=`<g transform="translate(${c.x},${c.y}) rotate(${c.a})"><rect x="${-dim[0]/2}" y="${-dim[1]/2}" width="${dim[0]}" height="${dim[1]}" rx="5" fill="${cy}" fill-opacity=".08" stroke="${cy}" stroke-width="1.6"/>`;
+    if(c.t!=='R')s+=`<path d="M${dim[0]/2+4},-6 L${dim[0]/2+13},0 L${dim[0]/2+4},6 Z" fill="${cy}"/>`;
+    s+='</g>';
+    const rad=c.a*Math.PI/180,off=(c.t==='U'?52:40),tx=c.x+Math.cos(rad)*off,ty=c.y+Math.sin(rad)*off+4;
+    if(c.t==='R'){const hx=c.a===0?c.x-30:c.x+16,hy=c.a===0?c.y-15:c.y-24;
+      s+=`<rect x="${hx-2}" y="${hy-10}" width="32" height="14" rx="4" fill="#05313b" opacity=".75"/>`+
+      RV[c.v].c.map((k,i)=>`<rect x="${hx+2+i*8}" y="${hy-7}" width="6" height="9" fill="${COL[k]}" stroke="${cy}" stroke-width=".6"/>`).join('')}}
+  s+=`<text x="${W-14}" y="${H-10}" font-size="10" text-anchor="end" fill="${cy}" opacity=".8">GUIDE · TYPE ${fam.name}</text></g>`;
+  return s;
+}
+function boardSVG(fam,b,opt={}){
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="burn"><stop offset="0" stop-color="#0b0704" stop-opacity=".95"/><stop offset=".55" stop-color="#3b2410" stop-opacity=".8"/><stop offset="1" stop-color="#3b2410" stop-opacity="0"/></radialGradient></defs>`;
+  s+=`<rect width="${W}" height="${H}" rx="14" fill="#1f6b3a"/>`;
+  s+=`<clipPath id="bd"><rect width="${W}" height="${H}" rx="14"/></clipPath><g clip-path="url(#bd)">`+fam.traces.map(d=>`<path d="${d}" stroke="#2c8a4c" stroke-width="3" fill="none" opacity=".7"/>`).join('')+'</g>';
+  [[14,14],[W-14,14],[14,H-14],[W-14,H-14]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="6" fill="#0f3a1f" stroke="#c9a24a" stroke-width="2"/>`);
+  for(let z=0;z<6;z++){const[zx,zy]=zoneXY(z);s+=`<text x="${zx+228}" y="${zy+206}" font-size="17" font-weight="700" text-anchor="end" fill="#cfe3cf" opacity=".6" font-family="ui-monospace,monospace">${z+1}</text>`}
+  s+=`<text x="${W/2}" y="${H-6}" font-size="13" font-weight="700" text-anchor="middle" fill="#f2d27a" opacity=".95" font-family="ui-monospace,monospace">TYPE ${fam.name}${opt.boardNo?' · BOARD '+String(opt.boardNo).padStart(2,'0'):''}</text>`;
+  s+=b.comps.map(compSVG).join('');
+  if(opt.overlay)s+=overlaySVG(fam);
+  if(opt.feedback){const placed=[];for(const c of b.comps){const tr=b.truth[c.id],mk=opt.marks[c.id];
+      if(tr){const col=mk?'#3ddc84':'#ffd166',fc=fam.comps[c.id];
+        const l1=DEF[tr]+(mk?(mk===tr?' ✓':' (you chose a different type)'):' – missed');
+        const l2=tr==='WAY'?'the marked end must point '+DIRW[fc.a]:tr==='VAL'?(c.variant==='order'?'the stripes must be in the order: '+RV[fc.v].c.join('–'):'the stripes must be '+RV[fc.v].c.join('–')):'';
+        const w=Math.max(l1.length,l2.length)*6.3+18,h=l2?32:18,lx=Math.min(W-w/2-6,Math.max(w/2+6,c.x)),up=c.y>95;let ly=up?c.y-40-h:c.y+44;
+        while(placed.some(p=>Math.abs(p.x-lx)<(p.w+w)/2+4&&Math.abs(p.y-ly)<(p.h+h)/2+2))ly+=up?-(h+4):(h+4);placed.push({x:lx,y:ly,w,h});
+        s+=`<circle cx="${c.x}" cy="${c.y}" r="37" fill="none" stroke="${col}" stroke-width="3.5" ${mk?'':'stroke-dasharray="7 5"'}/><rect x="${lx-w/2}" y="${ly}" width="${w}" height="${h}" rx="8" fill="${col}"/><text x="${lx}" y="${ly+13}" font-size="10.5" font-weight="700" text-anchor="middle" fill="#123">${l1}</text>`+(l2?`<text x="${lx}" y="${ly+26}" font-size="10" text-anchor="middle" fill="#123">${l2}</text>`:'')}
+      else if(mk){s+=`<path d="M${c.x-22},${c.y-22} L${c.x+22},${c.y+22} M${c.x+22},${c.y-22} L${c.x-22},${c.y+22}" stroke="#ff5c5c" stroke-width="5"/><rect x="${c.x-52}" y="${c.y-50}" width="104" height="17" rx="8" fill="#ff5c5c"/><text x="${c.x}" y="${c.y-37.5}" font-size="10.5" font-weight="700" text-anchor="middle" fill="#fff">nothing wrong here</text>`}}}
+  else if(opt.marks){for(const id in opt.marks){const c=b.comps[id];s+=`<circle cx="${c.x}" cy="${c.y}" r="36" fill="none" stroke="#ff3b3b" stroke-width="3.5"/><rect x="${c.x+10}" y="${c.y-48}" width="54" height="16" rx="7" fill="#ff3b3b"/><text x="${c.x+37}" y="${c.y-36.5}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#fff">${SHORT[opt.marks[id]]}</text>`}}
+  if(opt.interactive)s+=b.comps.map(c=>`<rect class="hit" data-id="${c.id}" x="${c.x-42}" y="${c.y-42}" width="84" height="84" fill="transparent" style="cursor:pointer"/>`).join('');
+  return s+'</svg>';
+}
+function scoreBoard(b,marks){
+  let found=0,typed=0,miss=0,fa=0;
+  for(const id in b.truth){if(marks[id]){found++;if(marks[id]===b.truth[id])typed++}else miss++}
+  for(const id in marks)if(!b.truth[id])fa++;
+  const verdictFlawed=Object.keys(marks).length>0,verdictCorrect=verdictFlawed===(b.n>0);
+  const pts=(verdictCorrect?1:0)+typed*1+(found-typed)*.5-miss*.5-fa*.5;
+  return{found,typed,miss,fa,verdictCorrect,pts};
+}
+/* paper manual */
+const partIcon=c=>`<svg viewBox="-48 -40 96 80" width="46" height="38">${compSVG({...c,x:0,y:0,label:''})}</svg>`;
+function ruleHTML(c){const d=DIRW[c.a];
+  if(c.t==='R')return`Stripes: `+RV[c.v].c.map(k=>`<span class="chip" style="background:${COL[k]}"></span>`).join('')+`<br><span class="snames" style="white-space:nowrap">${RV[c.v].c.join('–')}</span>`;
+  if(c.t==='C')return`Light stripe pointing <b>${d}</b>`;
+  if(c.t==='D')return`White band pointing <b>${d}</b>`;
+  return`Notch pointing <b>${d}</b>`}
+function manualHTML(fam,page){
+  const zs=[page,page+3];
+  let map=`<svg viewBox="0 0 150 70" width="180" height="84" style="flex:none">`;for(let z=0;z<6;z++){const x=4+(z%3)*48,y=4+Math.floor(z/3)*32,on=zs.includes(z);map+=`<rect data-p="${z%3}" x="${x}" y="${y}" width="44" height="28" rx="3" fill="${on?'#e0c878':'#fff'}" stroke="#8a7a4a" stroke-width="${on?2:1}" style="cursor:pointer"/><text x="${x+22}" y="${y+19}" font-size="13" font-weight="${on?700:400}" text-anchor="middle" fill="#4a3f1f" pointer-events="none">${z+1}</text>`}map+='</svg>';
+  let body=`<div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:nowrap">${map}<div style="font-size:.78rem;color:#6b5b2e">Click a number to see the components of that board area and of the one below or above it.</div></div>`;
+  for(const z of zs){body+=`<div class="znum">${z+1}</div><table>`+fam.comps.filter(c=>c.zone===z).map(c=>`<tr><td>${c.label}</td><td>${partIcon(c)}</td><td>${ruleHTML(c)}</td></tr>`).join('')+`</table>`}
+  return`<div class="mhead">Inspection manual – Board type ${fam.name}</div><div class="mbody">${body}</div>`;
+}
+
+/* ============================== UI building blocks ============================== */
+function show(html){app().innerHTML=html;window.scrollTo(0,0);try{const h=app().querySelector('h2');logEvent('screen',{title:h?h.textContent.slice(0,80):''})}catch(e){}}
+function waitClick(sel){return new Promise(r=>{const el=$(sel);if(!el){logEvent('waitclick_missing',{sel});r();return}el.onclick=()=>r()})}
+function skipBtn(){return ''}
+function sliderQ(id,label,l,r,def){const v=def!==undefined?(def==='reset'?0:+def):(((S.sliderVals||{})[id])??0);return`<div class="q"><div class="ql">${label} <span class="qv" id="${id}_v">${v}</span></div><input type="range" min="0" max="100" step="1" value="${v}" id="${id}" list="${id}_t" oninput="S.sliderVals=S.sliderVals||{};S.sliderVals['${id}']=+this.value;document.getElementById('${id}_v').textContent=this.value"><datalist id="${id}_t">${[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<option value="${v}">`).join('')}</datalist><div class="ends"><span>${l}</span><span>${r}</span></div></div>`}   // first appearance: slider at 0; later appearances: previous position (kept in memory for this session only)
+function likertQ(id,label,l='Not at all',r='Completely'){return`<div class="q"><div class="ql">${label}</div><div class="likert">${[1,2,3,4,5,6,7].map(v=>`<label><input type="radio" name="${id}" value="${v}"><span>${v}</span></label>`).join('')}</div><div class="ends"><span>${l}</span><span>${r}</span></div></div>`}
+function radioQ(id,label,opts){return`<div class="q"><div class="ql">${label}</div>${opts.map((o,i)=>`<label class="opt"><input type="radio" name="${id}" value="${i}" ${i===0?'checked':''}> <span>${o}</span></label>`).join('')}</div>`}
+function textQ(id,label,ph=''){return`<div class="q"><div class="ql">${label}</div><input type="text" id="${id}" style="font:inherit;padding:6px;width:100%" placeholder="${ph}"></div>`}
+function numQ(id,label,ph=''){return`<div class="q"><div class="ql">${label}</div><input type="number" id="${id}" style="font:inherit;padding:6px;width:120px" placeholder="${ph}"></div>`}
+function readQs(ids){const o={};for(const id of ids){const el=$('#'+id);
+  if(!el){const r=document.querySelector(`input[name="${id}"]:checked`);o[id]=r?+r.value:null}
+  else if(el.type==='text')o[id]=el.value;
+  else o[id]=+el.value}return o}
+function popover(x,y,onPick){
+  closePop();const d=document.createElement('div');d.className='pop';d.id='pop';
+  d.innerHTML=`<div class="t">Mark a defect</div>`+Object.entries(DEF).map(([k,v])=>`<button data-k="${k}">${v}</button>`).join('')+`<div class="t" style="border-top:1px solid #eee;margin-top:4px"></div><button data-k="CLEAR">Remove mark</button><button data-k="X">Cancel</button>`;
+  document.body.appendChild(d);const w=230,h=d.offsetHeight;d.style.left=Math.min(Math.max(8,x+8),innerWidth-w-8)+'px';d.style.top=Math.min(Math.max(8,y-20),innerHeight-h-8)+'px';
+  d.onclick=e=>{const k=e.target.dataset.k;if(!k)return;closePop();if(k!=='X')onPick(k)};
+  setTimeout(()=>document.addEventListener('pointerdown',outside,{once:true}),0);
+  function outside(e){if(!d.contains(e.target))closePop();else document.addEventListener('pointerdown',outside,{once:true})}
+}
+function closePop(){const p=$('#pop');if(p)p.remove()}
+
+/* ============================== screens ============================== */
+async function setup(){
+  show(`<div class="card"><h1>Board inspection study – trial version</h1>
+  <p>This is a playable version of the planned lab session. You will complete three blocks of a printed-circuit board inspection task under time pressure, with a scoring rule applied to every block. The researcher will give you a printed reference board for the whole session. In Block 2 you will also have an on-screen manual, which is not available in Block 3.</p>
+  
+  <p class="muted">Each block lasts 15 minutes. At the end you can download your data (JSON and CSV).</p>
+  <label class="opt"><input type="checkbox" id="snd" checked> <span>Audio (use headphones, as in the lab)</span></label>
+  <div class="row" style="margin-top:14px"><button class="primary big" id="go">Start the session</button></div></div>`);
+  await waitClick('#go');
+  const k='B';
+  S.armKey=k;S.arm=ARMS[k];S.blockMs=13*60*1000;
+  S.outageMs=Math.round(Math.min(45000,Math.max(S.blockMs>=60000?10000:1500,S.blockMs*0.11)));
+  {const d0=(+P.get('dl')||60)*1000;S.pace='cal';S.dl=d0;S.dlMin=Math.min(14000,d0)}
+  S.sound=$('#snd').checked;S.manual=true;S.guide=S.arm.res==='ar'||S.manual;S.tester=false;document.body.classList.add('part');
+  logEvent('setup',{onscreen_manual:S.manual,draw_odds:S.draw,arm:k,blockMs:S.blockMs,pace:S.pace,dl:S.dl,layout:S.layout});
+  if(S.sound){beep(440,.05,.02)}
+}
+async function intro(){
+  show(`<div class="card"><h1>Welcome</h1>
+  <p>You will work as a quality inspector for printed-circuit boards. No technical knowledge is needed. Each board contains 18 small components in six numbered areas. Some boards are correct; others have one or more defects.</p>
+  <p><b>Your task:</b> click every component that has a defect and choose the type of defect. If you find nothing wrong, submit the board with no marks.</p>
+  <p>You will learn the inspection rules in the training video. Each board has its type printed on the bottom edge.</p>
+  <h3>Points rule (identical in every block)</h3>
+  <ul><li>+1 point for each correct board verdict (correct / defective)</li><li>+1 point for each defect found and correctly identified (+0.5 if the type is wrong)</li><li>−0.5 points for each missed defect and for each mark on a healthy component</li><li>−1 point for each board that leaves your station unchecked (−2 if it was urgent)</li></ul>
+  <h3>The line does not wait</h3>
+  <p>Boards arrive at the production pace. <b>Every board has its own deadline</b>, shown as a bar above the board. When the bar runs out, the board is taken away and <b>shipped unchecked</b> in your name. During the session you may be briefly interrupted for an <b>accountability audit</b>: the experimenter will show you a board on a tablet and ask you questions about it.</p>
+  <p class="muted">At the end of the session your points are converted into a final grade from <b>1 to 3</b> (3 is the maximum). The grade is shown only at the end of the session.</p>
+  <div class="row"><button class="primary big" id="n">Continue to training</button></div></div>`);
+  await waitClick('#n');
+}
+function galleryItem(title,desc,a,b,top=''){
+  const one=(c)=>`<svg viewBox="-60 -45 120 90">${BURNDEF}<g>${compSVG({...c,x:0,y:0,label:''})}</g></svg>`;
+  return`<div class="gal"><b>${title}</b>${top}<div class="row" style="flex-wrap:nowrap;gap:6px;margin:6px 0"><div style="flex:1">${one(a)}<div class="muted" style="font-size:.75rem;text-align:center">correct</div></div><div style="flex:1">${one(b)}<div class="muted" style="font-size:.75rem;text-align:center">defect</div></div></div>${desc}</div>`;
+}
+const stripeChips=v=>RV[v].c.map(k=>`<span class="chip" style="background:${COL[k]}"></span>`).join('')+' '+RV[v].c.join('–');
+async function training(fam){
+  const vid=fam.name==='A'?'https://github.com/Michela-Carraro/ARStress/releases/download/v1/videoA.mp4':'https://github.com/Michela-Carraro/ARStress/releases/download/v1/videoB.mp4';
+  show(`<div class="card" style="max-width:900px"><h1>Training</h1>
+  <p>Watch the training video. It explains the five defect types using the board type you will inspect first: <b>board type ${fam.name}</b>.</p>
+  <video id="tv" controls controlsList="nodownload" disablePictureInPicture src="${vid}" style="width:100%;border-radius:10px;background:#000"></video>
+  <p>Now inspect two practice boards of <b>type ${fam.name}</b>. You have <b>four minutes in total</b> for both boards. After each board you will see the solution.</p>
+  <div class="row"><button class="primary big" id="n">Start practice</button>${skipBtn()}</div></div>`);
+  logEvent('training_video',{video:vid,family:fam.name});
+  {const tv=$('#tv');let maxT=0,endedOnce=false;   // single watch: no scrubbing back, no replay after the end
+   tv.addEventListener('timeupdate',()=>{maxT=Math.max(maxT,tv.currentTime)});
+   tv.addEventListener('seeking',()=>{if(tv.currentTime<maxT-0.3)tv.currentTime=maxT});
+   tv.addEventListener('ended',()=>{endedOnce=true;tv.controls=false});
+   tv.addEventListener('play',()=>{if(endedOnce)tv.pause()});
+   tv.oncontextmenu=e=>e.preventDefault();}
+  const skip=await new Promise(r=>{$('#n').onclick=()=>r(false);if($('#skip'))$('#skip').onclick=()=>r(true)});
+  if(skip)return;
+  let left=240000;
+  for(let i=0;i<2;i++){
+    const b=makeBoard(fam,i===0?2:3),marks={};
+    await new Promise(res=>{let iv=null,done=false;
+      const draw=(fb)=>{const lastOne=i===1||left<=0;
+        show(`<div class="hud"><span class="pill">Practice board ${i+1} of 2</span><span class="pill btype">Board type ${fam.name}</span><span class="pill timer ${left<30000?'low':''}" id="pt">${fmt(left)}</span><span class="pill gd-none">Practice time left</span></div>
+        <div class="work"><div class="boardwrap">${boardSVG(fam,b,{interactive:!fb,marks,feedback:fb})}</div></div>
+        <div class="actions">${fb?`<button class="primary big" id="nx">${lastOne?'End training':'Next practice board'}</button><span class="hint">Green: found. Dashed yellow: missed. Red cross: marked, but there was nothing wrong here.</span>`:`<button class="primary big" id="sb">Submit board</button><button id="cl">Clear marks</button><span class="hint">Click a component to mark a defect.</span>`}</div>`);
+        if(fb){done=true;clearInterval(iv);closePop();$('#nx').onclick=res;return}
+        bindHits(()=>marks,()=>draw(false));$('#sb').onclick=()=>draw(true);$('#cl').onclick=()=>{for(const k in marks)delete marks[k];draw(false)}};
+      draw(false);let last=Date.now();
+      iv=setInterval(()=>{if(done)return;const now=Date.now();left-=now-last;last=now;const e=$('#pt');if(e){e.textContent=fmt(left);e.classList.toggle('low',left<30000)}
+        if(left<=0){left=0;beep(520,.4,.05);draw(true)}},250)});
+    if(left<=0)break;
+  }
+}
+async function studyRef(fam){
+  const ms=S.blockMs>=900000?60000:20000;
+  show(`<div class="card" style="max-width:900px"><h2>Reference for the next block</h2><p>This is a correct board of the type you will inspect in the next block. You have little time to study it. It will not be available during the block.</p><div class="rest" id="rt" style="font-size:1.4rem;margin:6px 0">${fmt(ms)}</div><div class="boardwrap">${boardSVG(fam,makeBoard(fam,0),{})}</div><div class="row" style="margin-top:8px">${skipBtn()}</div></div>`);
+  const end=Date.now()+ms;await new Promise(res=>{const iv=setInterval(()=>{const left=end-Date.now();const el=$('#rt');if(el)el.textContent=fmt(left);if(left<=0){clearInterval(iv);res()}},250);if($('#skip'))$('#skip').onclick=()=>{clearInterval(iv);res()}});
+  logEvent('study_reference',{family:fam.name});
+}
+function bindHits(getMarks,redraw){
+  document.querySelectorAll('.hit').forEach(h=>h.addEventListener('click',e=>{if(S.paused)return;const id=h.dataset.id;
+    if(S.kin)S.kin.ctx.part=id;
+    popover(e.clientX,e.clientY,k=>{const m=getMarks();if(k==='CLEAR')delete m[id];else m[id]=k;redraw()})}));
+}
+function pushVas(r){S.vas.push(r);S.lastVas=r.v}   // each VAS becomes the default of the next VAS
+async function vasScreen(tag,block){
+  show(`<div class="card"><h2>Quick rating</h2>
+  ${sliderQ('vas','How stressed do you feel right now?','Not at all stressed','Extremely stressed','reset')}
+  <div class="row"><button class="primary" id="n">Continue</button></div></div>`);
+  await waitClick('#n');
+  pushVas({block,tag,v:+$('#vas').value,clock:ts(),t:Date.now()-S.start});
+}
+async function familiarise(famB){
+  const ar=S.arm.res==='ar';
+  show(`<div class="card"><h1>Your guide for the next block</h1>
+  <p>${ar?'In the next block you will also see an <b>AR guide</b> overlaid on each board. In the lab it appears in the HoloLens above the board; here it is drawn on the screen. The cyan outlines show where each component goes and the arrow shows where its marked end must point. Next to each striped component it shows the color stripes that belong to it.':'In the next block you will use the <b>printed reference board</b> for the other board type, which the researcher will give you.'}</p>
+  <p><b>The guide never tells you whether a board is correct.</b> The decision is yours. The next block also uses the <b>other board type</b>.</p>
+  <p>Try it now on two practice boards. No time limit and no feedback.</p>
+  <div class="row"><button class="primary big" id="n">Start</button>${skipBtn()}</div></div>`);
+  const skip=await new Promise(r=>{$('#n').onclick=()=>r(false);if($('#skip'))$('#skip').onclick=()=>r(true)});if(skip)return;
+  for(let i=0;i<2;i++){const b=makeBoard(famB),marks={};let page=0;
+    await new Promise(res=>{const draw=()=>{show(`<div class="hud"><span class="pill">Familiarization ${i+1} of 2</span><span class="pill btype">Board type ${famB.name}</span><span class="pill ${ar?'gd-on':'gd-paper'}">Guide active</span></div>
+      <div class="work"><div class="boardwrap">${boardSVG(famB,b,{interactive:true,marks,overlay:ar})}</div></div>
+      <div class="actions"><button class="primary big" id="sb">${i===1?'Done':'Next board'}</button><span class="hint">Click a component to mark a defect.</span></div>`);
+      bindHits(()=>marks,draw);$('#sb').onclick=res;
+      if(!ar)document.querySelectorAll('#man [data-p]').forEach(t=>t.onclick=()=>{page=+t.dataset.p;draw()})};draw()})}
+  logEvent('familiarised');
+}
+async function midVAS(){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.style.background='#eef0ee';
+  m.innerHTML=`<div class="card"><h2>Quick rating</h2><p class="muted">The block clock is paused.</p>
+  ${sliderQ('mvas','How stressed do you feel right now?','Not at all stressed','Extremely stressed',S.lastVas??0)}
+  <button class="primary" id="mv">Back to work</button></div>`;
+  document.body.appendChild(m);
+  m.querySelector('#mv').onclick=()=>{const v=+m.querySelector('#mvas').value;m.remove();res({v})}})}
+function toast(txt,ms,cls){const t=document.createElement('div');t.className='toast '+(cls||'');t.textContent=txt;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+/* ===== MAST-style per-block stressor: experimenter interruption, scored defenses ===== */
+async function experimenterStop(n,getBoard){
+  return new Promise(res=>{
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div class="card" style="border:2px solid #c0392b"><h2 style="color:#c0392b">⚠ Selected for the accountability audit</h2>
+    <p><b>You have been selected for an accountability audit.</b> The experimenter will show you a board with a fixed number of defects on a tablet, and you will have to answer questions about it.</p>
+    <p class="muted">The block clock is paused. Please turn to the experimenter now.</p></div>`;
+    document.body.appendChild(m);
+    const hot=document.createElement('div');hot.id='exp_hot';hot.title='experimenter only';
+    hot.style.cssText='position:fixed;right:3px;bottom:3px;width:20px;height:20px;border-radius:6px;background:#000;opacity:.12;cursor:pointer;z-index:9999';
+    document.body.appendChild(hot);
+    beep(220,.4,.09,'square');setTimeout(()=>beep(180,.5,.09,'square'),350);
+    let started=false;
+    const startReview=()=>{
+      if(started)return;started=true;
+      hot.remove();window.removeEventListener('keydown',key);
+      const g=getBoard?getBoard():null;
+      S.auditT=Date.now();
+      logEvent('audit_board_shown',{block:n,board:g?g.boardNo:null,audit_wall:new Date(S.auditT).toISOString()});
+      m.querySelector('.card').innerHTML=`<h2 style="color:#c0392b">Accountability audit</h2>
+      <p class="muted">The block clock is paused. Turn to the experimenter; you will be asked questions about this board.</p>
+      <p class="muted" style="text-align:center;font-size:1.05rem;margin:10px 0">The board is on the experimenter's tablet, not on this screen.</p>
+      <div class="rest" id="exp_t" style="font-size:1.6rem">01:00</div>
+      <div class="row" style="justify-content:center"><button class="skip" id="es_skip">Skip (experimenter)</button></div>`;
+      const end=Date.now()+60000;let fin=false;
+      const finish=()=>{if(fin)return;fin=true;clearInterval(iv);
+        m.querySelector('.card').innerHTML=`<h2>Quick rating</h2><p class="muted">The block clock is still paused.</p>
+        ${sliderQ('exp_vas','How stressed do you feel right now?','Not at all stressed','Extremely stressed',S.lastVas??0)}
+        <button class="primary big" id="es2">Back to the task</button>`;
+        m.querySelector('#es2').onclick=()=>{
+          const v=+m.querySelector('#exp_vas').value;
+          pushVas({block:n,tag:'during_exp',v,clock:ts(),t:Date.now()-S.start});
+          S.probes.push({block:n,type:'audit_selected',board:g?g.boardNo:null,stress:v});
+          logEvent('audit_selected',{block:n,board:g?g.boardNo:null,stress:v});
+          m.remove();res()};
+      };
+      const iv=setInterval(()=>{
+        const l=end-Date.now();
+        const e=m.querySelector('#exp_t');
+        if(e)e.textContent=fmt(Math.max(0,l));
+        if(l<=0)finish();
+      },250);
+      const esk=m.querySelector('#es_skip');if(esk)esk.onclick=finish;
+    };
+    hot.onclick=startReview;
+    const key=e=>{if(e.key==='e'||e.key==='E')startReview()};
+    window.addEventListener('keydown',key);
+  })
+}
+function zoneQuizSVG(fam,zone,hideId){
+  const [zx,zy]=zoneXY(zone);
+  let s=`<svg viewBox="${zx-8} ${zy-8} 250 224" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:340px;height:auto;display:block;background:#1f6b3a;border-radius:10px">`;
+  s+=`<rect x="${zx}" y="${zy}" width="234" height="208" rx="10" fill="#1f6b3a" stroke="#c9a24a" stroke-width="2.5"/>`;
+  s+=`<text x="${zx+228}" y="${zy+206}" font-size="17" font-weight="700" text-anchor="end" fill="#cfe3cf" opacity=".6" font-family="ui-monospace,monospace">${zone+1}</text>`;
+  for(const cc of fam.comps.filter(cc=>cc.zone===zone)){
+    if(cc.id===hideId){
+      s+=`<g transform="translate(${cc.x},${cc.y})"><rect x="-26" y="-22" width="52" height="44" rx="8" fill="#0f3a1f" stroke="#f2d27a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="0" y="10" font-size="30" font-weight="800" text-anchor="middle" fill="#f2d27a">?</text></g>`;
+    }else{
+      s+=compSVG(cc);
+    }
+  }
+  return s+'</svg>';
+}
+/* ===== Inspection-rule knowledge test: 12 items, shown right after the post-block survey ===== */
+async function ruleKnowledgeTest(n,fam){
+  const pool=fam.comps.slice().sort(()=>Math.random()-.5).slice(0,Math.min(5,fam.comps.length));   // max 5 items, random
+  const answers=[];
+  const TYPE_NAMES={R:'Resistor',C:'Capacitor',D:'Diode',U:'Chip'};
+  for(let i=0;i<pool.length;i++){
+    const c=pool[i];
+    const correctDir=DIRW[c.a];
+    const zoneImg=zoneQuizSVG(fam,c.zone,c.id);
+    // type options shuffled
+    const typeOpts=['R','C','D','U'].sort(()=>Math.random()-.5);
+    const typeCorrectIdx=typeOpts.indexOf(c.t);
+    // spec options
+    let specOpts,specCorrectIdx,specQ;
+    if(c.t==='R'){
+      const correctStripes=RV[c.v].c;
+      const distractors=[];
+      while(distractors.length<3){const v2=Math.floor(Math.random()*RV.length);if(v2!==c.v&&!distractors.some(d=>d.join()===RV[v2].c.join()))distractors.push(RV[v2].c)}
+      const allOpts=[correctStripes,...distractors].sort(()=>Math.random()-.5);
+      specCorrectIdx=allOpts.findIndex(s=>s.join()===correctStripes.join());
+      specOpts=allOpts.map(s=>s.map(k=>`<span class="chip" style="background:${COL[k]}"></span>`).join('')+' '+s.join(' – '));
+      specQ='Which stripe sequence was correct for this resistor?';
+    }else{
+      specQ=c.t==='C'?'Which direction must the light stripe point?':c.t==='D'?'Which direction must the white band point?':'Which direction must the notch point?';
+      const dirs=['to the right','down','to the left','up'];
+      const allOpts=dirs.slice().sort(()=>Math.random()-.5);
+      specCorrectIdx=allOpts.indexOf(correctDir);
+      specOpts=allOpts.map(d=>d.charAt(0).toUpperCase()+d.slice(1));
+    }
+    show(`<div class="card" style="max-width:700px"><h2>Inspection-rule knowledge test – Block ${n}</h2>
+    <p class="muted">Item ${i+1} of ${pool.length} – board type ${fam.name}, area ${c.zone+1}. One component is hidden. No time limit, no penalty for wrong answers.</p>
+    <div style="margin:10px 0">${zoneImg}</div>
+    <div class="q"><div class="ql">Which component was in the “?” position?</div>
+    ${typeOpts.map((t,oi)=>`<label class="opt"><input type="radio" name="ty${i}" value="${oi}" ${oi===0?'checked':''}> <span>${TYPE_NAMES[t]}</span></label>`).join('')}
+    </div>
+    <div class="row"><button class="primary big" id="n">Next</button></div></div>`);
+    const skipped=await new Promise(r=>{$('#n').onclick=()=>r(false);const sk=$('#skip');if(sk)sk.onclick=()=>r(true)});
+    if(skipped){logEvent('rule_test_skipped',{block:n,at_item:i+1});break}
+    const ty=document.querySelector(`input[name="ty${i}"]:checked`);
+    const typeAnswer=ty?+ty.value:0;
+    const typeOk=typeAnswer===typeCorrectIdx;
+    show(`<div class="card" style="max-width:700px"><h2>Inspection-rule knowledge test – Block ${n}</h2>
+    <p class="muted">Item ${i+1} of ${pool.length} – area ${c.zone+1} of board type ${fam.name}, “?” position.</p>
+    <div style="margin:10px 0">${zoneImg}</div>
+    <div class="q"><div class="ql">${specQ}</div>
+    ${specOpts.map((o,oi)=>`<label class="opt"><input type="radio" name="sp${i}" value="${oi}" ${oi===0?'checked':''}> <span>${o}</span></label>`).join('')}
+    </div>
+    <div class="q"><div class="ql">How confident are you in your answers?</div>
+    <div class="likert">${[1,2,3,4,5].map(v=>`<label><input type="radio" name="cf${i}" value="${v}" ${v===3?'checked':''}><span>${v}</span></label>`).join('')}</div>
+    <div class="ends"><span>1 · Not at all confident</span><span>5 · Extremely confident</span></div></div>
+    <div class="row"><button class="primary big" id="n">'Next'</button></div></div>`);
+    const skipped2=await new Promise(r=>{$('#n').onclick=()=>r(false);const sk=$('#skip');if(sk)sk.onclick=()=>r(true)});
+    if(skipped2){logEvent('rule_test_skipped',{block:n,at_item:i+1});break}
+    const sp=document.querySelector(`input[name="sp${i}"]:checked`);
+    const cf=document.querySelector(`input[name="cf${i}"]:checked`);
+    const specAnswer=sp?+sp.value:0;
+    const confidence=cf?+cf.value:3;
+    answers.push({block:n,part:c.label,partType:c.t,zone:c.zone+1,
+      typeAnswer,typeCorrect:typeOk,
+      specAnswer,specCorrect:specAnswer===specCorrectIdx,
+      correct:typeAnswer===typeCorrectIdx&&specAnswer===specCorrectIdx,
+      confidence});
+  }
+  const score=answers.filter(a=>a.correct).length;
+  const typeScore=answers.filter(a=>a.typeCorrect).length;
+  const specScore=answers.filter(a=>a.specCorrect).length;
+  const meanConfidence=answers.reduce((s,a)=>s+a.confidence,0)/answers.length;
+  S.recall.push({block:n,family:fam.name,score:score,total:pool.length,typeScore,specScore,meanConfidence:+meanConfidence.toFixed(2),answers,clock:ts(),t:Date.now()-S.start});
+  logEvent('rule_knowledge_test',{block:n,family:fam.name,score:score,total:pool.length,typeScore,specScore,meanConfidence:+meanConfidence.toFixed(2)});
+}
+async function runBlock(n,fam,guidance,outages){
+  closePop();
+  const dur=S.blockMs;let elapsed=0,last=performance.now(),paused=false,ended=false,midDone=outages.length>0,lastSec=-1;
+  let available=guidance!=='none',page=0,boardNo=0,submitted=0,unchecked=0;
+  const paced=S.pace!=='off',calib=S.pace==='cal'&&n===1;let dl=n===1?S.dl:20000;const dlHist=[];let bDl=null;
+  const probeAt=(P.get('noprobe')||!S.auditPlan||!S.auditPlan[n])?[]:[S.auditPlan[n].at];
+  let vasAt=null;
+  let b,marks,bStart,bOut;
+  const newBoard=()=>{b=makeBoard(fam);marks={};bStart=elapsed;bOut=!available&&guidance!=='none';boardNo++;bDl=paced?dl:null;lastSec=-1;if(S.kinMark)S.kinMark('board_shown',boardNo)};
+  newBoard();
+  logEvent('block_start',{block:n,guidance,family:fam.name,deadline_ms:paced?Math.round(dl):null});
+  show(`<div class="hud"><span class="pill">Block ${n} of 3</span><span class="pill btype">Board type ${fam.name}</span><span class="pill timer" id="tm">${fmt(dur)}</span><span class="pill" id="cnt">Checked: 0</span>${paced?'<span class="pill" id="un">Shipped unchecked: 0</span>':''}<span class="pill" id="gd"></span></div>
+    ${paced?'<div class="bbar"><div id="bb"></div></div>':''}
+    <div class="work"><div class="boardwrap" id="bw"></div><div id="mw"></div></div>
+    <div class="actions"><button class="primary big" id="sb">Submit board</button><button id="cl">Clear marks</button><span class="hint">Click a component to mark a defect. Submit with no marks if the board is correct.</span></div>`);
+  const drawGuidanceLabel=()=>{const g=$('#gd');if(!g)return;
+    if(guidance==='none'){g.className='pill gd-none';g.textContent=n===3&&S.guide&&S.arm.withdrawn?'Guide removed':'No guide'}
+    else if(!available){g.className='pill gd-off';g.textContent='⚠ Guide not available'}
+    else{g.className='pill '+(guidance==='ar'?'gd-on':'gd-paper');g.textContent='Guide active'}};
+  const drawBoard=()=>{const showOv=guidance==='ar'&&available;
+    if(S.kin)S.kin.ctx={boardNo,truth:b.truth,part:null};
+    $('#bw').innerHTML=boardSVG(fam,b,{interactive:true,marks,overlay:showOv,boardNo})+(guidance==='ar'&&!available?`<div class="ar-banner">GUIDE NOT AVAILABLE</div>`:'');
+    bindHits(()=>marks,drawBoard);
+    const mw=$('#mw');if(false){mw.className='manual';mw.innerHTML=manualHTML(fam,page)+(available?'':`<div class="shutter">Guide not available</div>`);
+      mw.querySelectorAll('[data-p]').forEach(t=>t.onclick=()=>{page=+t.dataset.p;drawBoard()})}else{mw.className='';mw.innerHTML=''}
+    drawGuidanceLabel()};
+  drawBoard();
+  const finish=(timedOut)=>{
+    if(S.kinMark)S.kinMark('board_end',boardNo);
+    const sc=timedOut?{found:0,typed:0,miss:b.n,fa:0,verdictCorrect:false,pts:-1}:scoreBoard(b,marks);
+    S.boards.push({block:n,board:boardNo,family:fam.name,guidance,start_s:+(bStart/1000).toFixed(2),time_s:+((elapsed-bStart)/1000).toFixed(2),
+      deadline_s:paced?+(bDl/1000).toFixed(1):null,timed_out:timedOut,defects:b.n,truth:JSON.stringify(b.truth),marks:JSON.stringify(timedOut?{}:marks),during_outage:bOut,...sc,_b:b,_m:timedOut?{}:{...marks}});
+    if(timedOut){unchecked++;const u=$('#un');if(u){u.textContent='Shipped unchecked: '+unchecked;u.classList.add('un')}
+      beep(150,.35,.09,'sawtooth');logEvent('timeout',{block:n,board:boardNo,unchecked:true})}
+    else{submitted++;$('#cnt').textContent='Checked: '+submitted;beep(880,.04,.02)}
+    if(calib){dl=Math.min(S.dlMax,Math.max(S.dlMin,dl*(timedOut?1.2:.9)));dlHist.push(dl)}
+    closePop();newBoard();drawBoard()};
+  $('#cl').onclick=()=>{marks={};drawBoard()};
+  $('#sb').onclick=()=>{if(ended||paused)return;finish(false)};
+  await new Promise(res=>{const iv=setInterval(async()=>{
+    const now=performance.now();if(!paused)elapsed+=now-last;last=now;S.hb=now;
+    if(ended||paused)return;
+    let active=-1;outages.forEach((f,i)=>{const s=f*dur;if(elapsed>=s&&elapsed<s+S.outageMs)active=i});
+    if(guidance!=='none'){const nowAvail=active<0;if(nowAvail!==available){available=nowAvail;
+        if(!available){bOut=true;logEvent('outage_start',{block:n,idx:active});beep(220,.25,.08,'square');setTimeout(()=>beep(180,.3,.08,'square'),280)}
+        else{logEvent('outage_end',{block:n});beep(660,.12,.04)}
+        drawBoard()}}
+    const left=dur-elapsed;const tm=$('#tm');if(tm){tm.textContent=fmt(left);tm.classList.toggle('low',left<60000)}
+    if(paced){const bl=bDl-(elapsed-bStart),bb=$('#bb');
+      if(bb){bb.style.width=Math.max(0,100*bl/bDl)+'%';bb.className=bl<bDl*.25?'low':bl<bDl*.5?'mid':''}
+      const sec=Math.ceil(bl/1000);if(bl<5000&&bl>0&&sec!==lastSec){lastSec=sec;beep(1200,.03,.035,'square')}
+      if(bl<=0&&elapsed<dur)finish(true)}
+    if(probeAt.length&&elapsed>=probeAt[0]){probeAt.shift();logEvent('audit_trigger',{block:n,at_ms:Math.round(elapsed)});paused=true;S.paused=true;closePop();beep(700,.15,.06,'square');await experimenterStop(n,()=>{const done=S.boards.filter(x=>x.block===n&&!x.timed_out&&x.miss>0);if(done.length){const p=pick(done.slice().sort((a,b)=>b.miss-a.miss).slice(0,3));return{fam,b:p._b,marks:p._m,boardNo:p.board}}return{fam,b,marks,boardNo}});last=performance.now();paused=false;S.paused=false}
+
+    if(!midDone&&elapsed>=600000&&available===(guidance!=='none')){midDone=true;paused=true;S.paused=true;closePop();const r=await midVAS();pushVas({block:n,tag:'mid',v:r.v,clock:ts(),t:Date.now()-S.start});last=performance.now();paused=false;S.paused=false}
+    if(elapsed>=dur){ended=true;clearInterval(iv);closePop();logEvent('block_end',{block:n,submitted,unchecked});res()}
+  },200)});
+  if(calib&&dlHist.length){const h=dlHist.slice(-5);S.dl=h.reduce((a,x)=>a+x,0)/h.length;logEvent('pace_set',{deadline_ms:Math.round(S.dl)})}
+  show(`<div class="card"><h2>Block ${n} is over</h2><p>Please stop working.</p><button class="primary big" id="n">Continue</button></div>`);
+  beep(520,.4,.05);await waitClick('#n');
+}
+const useBox=n=>S.layout==='all'||(S.layout==='b23'&&n>=2);
+function block(n,...a){return(useBox(n)?runBox:runBlock)(n,...a)}
+async function runBox(n,fam,guidance,outages){
+  closePop();
+  const dur=S.blockMs;let elapsed=0,last=performance.now(),paused=false,ended=false,midDone=outages.length>0,lastSec=-1;
+  let available=guidance!=='none',page=0,boardNo=0,submitted=0,unchecked=0,lastSent=0;
+  const paced=S.pace!=='off',calib=S.pace==='cal'&&n===1;let dl=n===1?S.dl:20000;const dlHist=[];const arrDl=dl;
+  let nextArr=dl*.9;
+  const probeAt=(P.get('noprobe')||!S.auditPlan||!S.auditPlan[n])?[]:[S.auditPlan[n].at];
+  let vasAt=null;
+  const box=[];let cur=null;
+  logEvent('block_start',{block:n,guidance,family:fam.name,layout:'box',pace_ms:Math.round(dl)});
+  show(`<div class="hud"><span class="pill">Block ${n} of 3</span><span class="pill btype">Board type ${fam.name}</span><span class="pill timer" id="tm">${fmt(dur)}</span><span class="pill" id="cnt">Submitted: 0</span><span class="pill" id="un">Shipped unchecked: 0</span><span class="pill" id="bxc">In box: 0</span><span class="pill" id="gd"></span></div>
+    <div class="boxwrap"><div class="bt">Incoming boards – pick one to inspect</div><div id="box"></div></div>
+    ${paced?'<div class="bbar"><div id="bb" style="width:0"></div></div>':''}
+    <div class="work"><div class="boardwrap" id="bw"></div><div id="mw"></div></div>
+    <div class="actions"><button class="primary big" id="sb">Submit board</button><button id="pb">Put back in box</button><button id="cl">Clear marks</button><span class="hint">Pick a board, mark its defects, then submit. Submit with no marks if it is correct.</span></div>`);
+  const drawGuidanceLabel=()=>{const g=$('#gd');if(!g)return;
+    if(guidance==='none'){g.className='pill gd-none';g.textContent=n===3&&S.guide&&S.arm.withdrawn?'Guide removed':'No guide'}
+    else if(!available){g.className='pill gd-off';g.textContent='⚠ Guide not available'}
+    else{g.className='pill '+(guidance==='ar'?'gd-on':'gd-paper');g.textContent='Guide active'}};
+  const drawBoard=()=>{const showOv=guidance==='ar'&&available;
+    if(S.kin)S.kin.ctx={boardNo:cur?cur.no:null,truth:cur?cur.b.truth:null,part:null};
+    $('#bw').innerHTML=cur?boardSVG(fam,cur.b,{interactive:true,marks:cur.marks,overlay:showOv,boardNo:cur.no})+(guidance==='ar'&&!available?`<div class="ar-banner">GUIDE NOT AVAILABLE</div>`:''):`<div class="empty">Pick a board from the box</div>`;
+    if(cur)bindHits(()=>cur.marks,()=>{drawBoard();drawBox()});
+    $('#sb').disabled=!cur;$('#pb').disabled=!cur;$('#cl').disabled=!cur;
+    const mw=$('#mw');if(false){mw.className='manual';mw.innerHTML=manualHTML(fam,page)+(available?'':`<div class="shutter">Guide not available</div>`);
+      mw.querySelectorAll('[data-p]').forEach(t=>t.onclick=()=>{page=+t.dataset.p;drawBoard()})}else{mw.className='';mw.innerHTML=''}
+    drawGuidanceLabel()};
+  const drawBox=()=>{const el=$('#box');if(!el)return;
+    el.innerHTML=box.map(it=>`<div class="bcard ${it.urgent?'urg':''} ${it===cur?'cur':''}" data-no="${it.no}">${it.urgent?'<span class="utag">URGENT</span>':''}<div class="th">${it.thumb}</div><div class="bl">Board ${String(it.no).padStart(2,'0')}${Object.keys(it.marks).length?' · started':''}</div>${paced?`<div class="cbar"><div id="cb${it.no}"></div></div>`:''}</div>`).join('')||'<div style="padding:32px 16px;color:#3d3216">The box is empty. New boards are arriving.</div>';
+    el.querySelectorAll('.bcard').forEach(c=>c.onclick=()=>{if(paused||ended)return;const it=box.find(x=>x.no==c.dataset.no);if(!it||it===cur)return;
+      cur=it;lastSec=-1;if(it.picked==null)it.picked=elapsed;if(!available&&guidance!=='none')it.out=true;closePop();if(S.kinMark)S.kinMark('board_shown',it.no);logEvent('pick',{block:n,board:it.no,urgent:it.urgent});drawBox();drawBoard()});
+    $('#bxc').textContent='In box: '+box.length;bars()};
+  const bars=()=>{if(!paced)return;for(const it of box){const l=it.ttl-(elapsed-it.arr),e=$('#cb'+it.no);if(e){e.style.width=Math.max(0,100*l/it.ttl)+'%';e.className=l<it.ttl*.25?'low':l<it.ttl*.5?'mid':''}}
+    const bb=$('#bb');if(bb){if(cur){const l=cur.ttl-(elapsed-cur.arr);bb.style.width=Math.max(0,100*l/cur.ttl)+'%';bb.className=l<cur.ttl*.25?'low':l<cur.ttl*.5?'mid':''}else bb.style.width='0'}};
+  const add=()=>{boardNo++;const urgent=paced&&boardNo>3&&Math.random()<.25;
+    const it={no:boardNo,b:makeBoard(fam),marks:{},arr:elapsed,ttl:paced?dl*(urgent?1.5:3.5):Infinity,urgent,picked:null,out:false};
+    it.thumb=boardSVG(fam,it.b,{boardNo:it.no});box.push(it);
+    if(urgent){beep(990,.1,.07,'square');setTimeout(()=>beep(990,.1,.07,'square'),170);toast('URGENT board '+it.no+' has arrived',1600,'bad');logEvent('urgent_arrival',{block:n,board:it.no})}
+    drawBox()};
+  const finish=(it,timedOut)=>{
+    if(S.kinMark)S.kinMark('board_end',it.no);
+    const sc=timedOut?{found:0,typed:0,miss:it.b.n,fa:0,verdictCorrect:false,pts:it.urgent?-2:-1}:scoreBoard(it.b,it.marks);
+    S.boards.push({block:n,board:it.no,family:fam.name,guidance,start_s:+(it.arr/1000).toFixed(2),wait_s:+(((it.picked??elapsed)-it.arr)/1000).toFixed(2),time_s:+((elapsed-(it.picked??elapsed))/1000).toFixed(2),
+      deadline_s:paced?+(it.ttl/1000).toFixed(1):null,urgent:it.urgent,timed_out:timedOut,defects:it.b.n,truth:JSON.stringify(it.b.truth),marks:JSON.stringify(timedOut?{}:it.marks),during_outage:it.out,...sc,_b:it.b,_m:timedOut?{}:{...it.marks}});
+    box.splice(box.indexOf(it),1);if(cur===it){cur=null;closePop()}
+    if(timedOut){unchecked++;const u=$('#un');if(u){u.textContent='Shipped unchecked: '+unchecked;u.classList.add('un')}
+      beep(150,.35,.09,'sawtooth');logEvent('timeout',{block:n,board:it.no,urgent:it.urgent,unchecked:true})}
+    else{submitted++;lastSent=it.no;$('#cnt').textContent='Submitted: '+submitted;beep(880,.04,.02)}
+    if(calib){dl=Math.min(S.dlMax,Math.max(S.dlMin,dl*(timedOut?1.2:.9)));dlHist.push(dl)}
+    drawBox();drawBoard()};
+  add();add();add();drawBoard();
+  $('#cl').onclick=()=>{if(cur){cur.marks={};drawBoard();drawBox()}};
+  $('#pb').onclick=()=>{if(cur){logEvent('put_back',{block:n,board:cur.no});cur=null;closePop();drawBox();drawBoard()}};
+  $('#sb').onclick=()=>{if(ended||paused||!cur)return;finish(cur,false)};
+  await new Promise(res=>{const iv=setInterval(async()=>{
+    const now=performance.now();if(!paused)elapsed+=now-last;last=now;S.hb=now;
+    if(ended||paused)return;
+    let active=-1;outages.forEach((f,i)=>{const s=f*dur;if(elapsed>=s&&elapsed<s+S.outageMs)active=i});
+    if(guidance!=='none'){const nowAvail=active<0;if(nowAvail!==available){available=nowAvail;
+        if(!available){if(cur)cur.out=true;logEvent('outage_start',{block:n,idx:active});vasAt=elapsed+Math.min(15000,S.outageMs*.5);beep(220,.25,.08,'square');setTimeout(()=>beep(180,.3,.08,'square'),280)}
+        else{logEvent('outage_end',{block:n});beep(660,.12,.04)}
+        drawBoard()}}
+    const left=dur-elapsed;const tm=$('#tm');if(tm){tm.textContent=fmt(left);tm.classList.toggle('low',left<60000)}
+    if(box.length===0&&elapsed<dur&&!ended)add();   // the box never stays empty: if there are no boards, a new one arrives immediately
+    let guard=0;while(elapsed>=nextArr){if(!(arrDl>0)||++guard>500)break;if(box.length<10)add();nextArr+=dl*(.7+Math.random()*.5)}
+    if(paced){for(const it of box.slice())if(it.ttl-(elapsed-it.arr)<=0&&elapsed<dur)finish(it,true);
+      bars();
+      if(cur){const bl=cur.ttl-(elapsed-cur.arr),sec=Math.ceil(bl/1000);if(bl<5000&&bl>0&&sec!==lastSec){lastSec=sec;beep(1200,.03,.035,'square')}}}
+    if(probeAt.length&&elapsed>=probeAt[0]){probeAt.shift();logEvent('audit_trigger',{block:n,at_ms:Math.round(elapsed)});paused=true;S.paused=true;closePop();beep(700,.15,.06,'square');await experimenterStop(n,()=>{const done=S.boards.filter(x=>x.block===n&&!x.timed_out&&x.miss>0);if(done.length){const p=pick(done.slice().sort((a,b)=>b.miss-a.miss).slice(0,3));return{fam,b:p._b,marks:p._m,boardNo:p.board}}return cur?{fam,b:cur.b,marks:cur.marks,boardNo:cur.no}:null});last=performance.now();paused=false;S.paused=false}
+
+    if(!midDone&&elapsed>=600000&&available===(guidance!=='none')){midDone=true;paused=true;S.paused=true;closePop();const r=await midVAS();pushVas({block:n,tag:'mid',v:r.v,clock:ts(),t:Date.now()-S.start});last=performance.now();paused=false;S.paused=false}
+    if(elapsed>=dur){ended=true;clearInterval(iv);closePop();logEvent('block_end',{block:n,submitted,unchecked,left_in_box:box.length});res()}
+  },200)});
+  if(calib&&dlHist.length){const h=dlHist.slice(-5);S.dl=h.reduce((a,x)=>a+x,0)/h.length;logEvent('pace_set',{deadline_ms:Math.round(S.dl)})}
+  show(`<div class="card"><h2>Block ${n} is over</h2><p>Please stop working.</p><button class="primary big" id="n">Continue</button></div>`);
+  beep(520,.4,.05);await waitClick('#n');
+}
+
+async function questionnaire(n,guidance){
+  const used=guidance!=='none';                 // guidance was on in this block
+  const removed=n===3&&S.guide&&!used;          // block 3, arms A/B (guidance taken away)
+  const kept=n===3&&used;                       // block 3, arms C/D (guidance stays)
+  show(`<div class="card"><h2>About block ${n}</h2>
+  ${sliderQ('q_vas','How stressed do you feel right now?','Not at all stressed','Extremely stressed',S.lastVas??0)}
+  ${sliderQ('q_mental','How mentally demanding was the block?','Very low','Very high')}
+  ${sliderQ('q_time','How hurried or under pressure did you feel?','Very low','Very high')}
+  ${sliderQ('q_effort','How hard did you have to work during the block?','Very low','Very high')}
+  ${sliderQ('q_frus','How insecure, irritated or stressed did you feel during the block?','Very low','Very high')}
+  ${likertQ('q_tense','I felt tense during the block.','Strongly disagree','Strongly agree')}
+  ${sliderQ('q_perf','What percentage of defects do you think you found?','0%','100%')}
+  ${likertQ('q_conf','How confident are you in your decisions?')}
+  ${likertQ('q_conf_noguide','How confident are you that you could do this task without any guide?')}
+  ${likertQ('q_chal','The block felt like a challenge I could handle.','Strongly disagree','Strongly agree')}
+  ${likertQ('q_threat','I felt the block threatened how I appear to others.','Strongly disagree','Strongly agree')}
+  ${n===1||removed?likertQ('q_missguide','How much did you miss a detailed guide during this block?','Not at all','Very much'):''}
+  ${used?likertQ('q_rely','How much did you rely on the guide?'):''}
+  ${n===2&&used?likertQ('q_helpful','The guide was helpful.','Strongly disagree','Strongly agree'):''}
+  ${removed?`<h3>About the guide in general</h3>
+  ${likertQ('d1','When the guide was not available, I felt lost.','Strongly disagree','Strongly agree')}
+  ${likertQ('d2','I could not have done the task well without the guide.','Strongly disagree','Strongly agree')}
+  ${likertQ('d3','Losing the guide worried me more than the task itself.','Strongly disagree','Strongly agree')}
+  ${likertQ('d4','I would have preferred to keep the guide available at all times.','Strongly disagree','Strongly agree')}`:''}
+  ${kept?`<h3>About the guide in general</h3>
+  ${likertQ('d_c1','If the guide had not been available, I would have felt lost.','Strongly disagree','Strongly agree')}
+  ${likertQ('d_c2','I could not have done the task well without the guide.','Strongly disagree','Strongly agree')}
+  ${likertQ('d_c3','Losing the guide would have worried me more than the task itself.','Strongly disagree','Strongly agree')}
+  ${likertQ('d_c4','I would prefer to keep the guide available at all times.','Strongly disagree','Strongly agree')}`:''}
+    <button class="primary big" id="n">Submit</button></div>`);
+  await waitClick('#n');
+  const ids=['q_vas','q_mental','q_time','q_effort','q_frus','q_tense','q_perf','q_conf','q_conf_noguide','q_chal','q_threat']
+    .concat(n===1||removed?['q_missguide']:[])
+    .concat(used?['q_rely']:[])
+    .concat(n===2&&used?['q_helpful']:[])
+    .concat(removed?['d1','d2','d3','d4']:[])
+    .concat(kept?['d_c1','d_c2','d_c3','d_c4']:[])
+  const a=readQs(ids);S.qs.push({block:n,guidance,clock:ts(),...a});pushVas({block:n,tag:'post',v:a.q_vas,clock:ts(),t:Date.now()-S.start});
+  }
+
+function buildRow(grade,totPts,maxPts){
+  const row={pid:S.pid,session:S.session,condition:S.armKey,sessionStart:S.sessionStart,sessionEnd:S.sessionEnd,grade,totPts,maxPts};
+  for(const n of [1,2,3]){
+    const t=S.times[n]||{};
+    row['block'+n+'_start']=t.start||'';row['block'+n+'_end']=t.end||'';row['block'+n+'_duration_ms']=t.endMs&&t.startMs?t.endMs-t.startMs:'';
+    const bs=S.boards.filter(b=>b.block===n),sum=f=>bs.reduce((a,b)=>a+f(b),0);
+    const present=sum(b=>b.defects),found=sum(b=>b.found);
+    row['block'+n+'_boards']=bs.length;
+    row['block'+n+'_unchecked']=bs.filter(b=>b.timed_out).length;
+    row['block'+n+'_urgent']=bs.filter(b=>b.urgent).length;
+    row['block'+n+'_urgent_sent']=bs.filter(b=>b.urgent&&!b.timed_out).length;
+    row['block'+n+'_defects_present']=present;
+    row['block'+n+'_defects_found']=found;
+    row['block'+n+'_detection_pct']=present?Math.round(100*found/present):'';
+    row['block'+n+'_missed']=sum(b=>b.miss);
+    row['block'+n+'_false_marks']=sum(b=>b.fa);
+    row['block'+n+'_verdict_acc_pct']=bs.length?Math.round(100*sum(b=>b.verdictCorrect?1:0)/bs.length):'';
+    row['block'+n+'_time_per_board_s']=bs.length?+((sum(b=>b.time_s))/bs.length).toFixed(2):'';
+    row['block'+n+'_wait_s']=bs.length?+((sum(b=>b.wait_s||0))/bs.length).toFixed(2):'';
+    row['block'+n+'_pts']=+sum(b=>b.pts||0).toFixed(2);
+    const q=S.qs.filter(x=>x.block===n&&!x.tag)[0];
+    if(q)for(const k in q)if(k!=='block'&&k!=='clock'&&k!=='guidance')row['q'+n+'_'+k]=q[k];
+    const rc=S.recall.find(x=>x.block===n);
+    if(rc){row['kt'+n+'_score']=rc.score;row['kt'+n+'_total']=rc.total;row['kt'+n+'_typeScore']=rc.typeScore;row['kt'+n+'_specScore']=rc.specScore;row['kt'+n+'_meanConf']=rc.meanConfidence}
+    for(const tag of ['pre','mid','post','during_exp']){const v=S.vas.find(x=>x.block===n&&x.tag===tag);if(v)row['vas_'+tag+'_'+n]=v.v}
+    const au=(S.audits||[]).find(a=>a.block===n);
+    if(au){row['audit'+n+'_shown']=au.shown_wall;row['audit'+n+'_started_E']=au.started_wall;row['audit'+n+'_ended']=au.ended_wall;row['audit'+n+'_board']=au.board;row['audit'+n+'_stress']=au.stress;row['audit'+n+'_evaluated']=au.evaluated;row['audit'+n+'_control']=au.control;row['audit'+n+'_penalty_pts']=au.penalty?au.penalty.pts:''}
+    const kb=(S.kinBlocks||[]).find(k=>k.block===n);
+    if(kb){row['kin'+n+'_jerk']=kb.jerk;row['kin'+n+'_dir_ent']=kb.dir_ent;row['kin'+n+'_tort']=kb.tort;row['kin'+n+'_path_px']=kb.path_px;row['kin'+n+'_reversals']=kb.reversals;row['kin'+n+'_hover_ms']=kb.hover_ms;row['kin'+n+'_dec_lat_mean_ms']=kb.dec_lat_mean_ms;row['kin'+n+'_micro_hes_n']=kb.micro_hes_n;row['kin'+n+'_micro_hes_mean_ms']=kb.micro_hes_mean_ms}
+  }
+  return row;
+}
+function summarise(){
+  const rows=[1,2,3].map(n=>{const bs=S.boards.filter(b=>b.block===n);const sum=(f)=>bs.reduce((a,b)=>a+f(b),0);
+    const present=sum(b=>b.defects),found=sum(b=>b.found);
+    const v=t=>{const x=S.vas.find(z=>z.block===n&&z.tag===t);return x?x.v:'–'};
+    const out=bs.filter(b=>b.during_outage),inn=bs.filter(b=>!b.during_outage);
+    const det=a=>{const p=a.reduce((s,b)=>s+b.defects,0);return p?Math.round(100*a.reduce((s,b)=>s+b.found,0)/p)+'%':'–'};
+    const tpb=a=>a.length?(a.reduce((s,b)=>s+b.time_s,0)/a.length).toFixed(1)+' s':'–';
+    const ub=bs.filter(b=>b.urgent);
+    return{n,urg:ub.length?ub.filter(b=>!b.timed_out).length+' of '+ub.length:'–',g:bs[0]?bs[0].guidance:'–',unchecked:bs.filter(b=>b.timed_out).length,dl:bs.length&&bs[bs.length-1].deadline_s?bs[bs.length-1].deadline_s+' s':'–',boards:bs.length,det:present?Math.round(100*found/present)+'%':'–',fa:bs.length?(sum(b=>b.fa)/bs.length).toFixed(2):'–',
+      acc:bs.length?Math.round(100*sum(b=>b.verdictCorrect?1:0)/bs.length)+'%':'–',tpb:tpb(bs),pts:sum(b=>b.pts),
+      vrem:S.vas.filter(z=>z.block===n&&z.tag==='after_removal').map(z=>z.v).join(', ')||'–',vpre:v('pre'),vmid:v('mid'),vpost:v('post'),outN:out.length,detOut:det(out),detIn:det(inn),tOut:tpb(out),tIn:tpb(inn)}});
+  return rows;
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+/* ---- central results collection: paste your collector URL below (e.g. a Google Apps Script web app) ---- */
+const RESULTS_ENDPOINT='https://script.google.com/macros/s/AKfycbxGb5vNetItqTLgpTmPGLOj0AuxzsfBZcIncymKcI9N5O4AOfXyVB_yOe0liJUMxJCw/exec';   // e.g. 'https://script.google.com/macros/s/AKfycb.../exec'  — leave empty to disable auto-send
+function sendToServer(payload,tag){
+  if(!RESULTS_ENDPOINT)return false;
+  try{
+    const body=JSON.stringify({tag:tag,pid:S.pid||'',session:S.session||'',sentAt:ts(),data:payload});
+    if(navigator.sendBeacon&&navigator.sendBeacon(RESULTS_ENDPOINT,body))return true;
+    fetch(RESULTS_ENDPOINT,{method:'POST',mode:'no-cors',body:body}).catch(()=>{});
+    return true;
+  }catch(e){return false}
+}
+async function results(){
+  S.sessionEnd=ts();
+  const TT=[1,2,3].filter(n=>S.times[n]).map(n=>{const t=S.times[n];return{block:n,start:t.start,end:t.end,duration:t.endMs?hms(t.endMs-t.startMs):'–'}});
+  const R=summarise();
+  const totPts=S.boards.reduce((a,b)=>a+b.pts,0),maxPts=S.boards.reduce((a,b)=>a+1+(b.defects||0),0);
+  const ratio=maxPts>0?Math.min(1,Math.max(0,totPts/maxPts)):0;
+  const grade=+(1+2*ratio).toFixed(1);   // final grade from 1 to 3 (3 = max)
+  const gname=g=>({none:'no guide',ar:'AR',paper:'on-screen manual'}[g]||g);
+  show(`<div class="card" style="max-width:900px"><h1>Thank you – session completed</h1>
+  <p>Treatment condition: <b>${S.arm.name}${S.guide?'':' (on-screen manual disabled)'}</b>. Final grade: <b>${grade} / 3</b> (from ${totPts.toFixed(1)} points out of ${maxPts.toFixed(1)} possible).</p>
+  <h3>Block times</h3>
+  <table class="res"><tr><th>Block</th><th>Start</th><th>End</th><th>Duration</th></tr>
+  ${TT.map(t=>`<tr><td>${t.block}</td><td>${t.start}</td><td>${t.end||'–'}</td><td>${t.duration}</td></tr>`).join('')}</table>
+  <p class="muted" style="font-size:.85rem;margin-top:-2px">Session started at ${S.sessionStart}, ended at ${S.sessionEnd}. Durations include paused time for the stress ratings.</p>
+  <h3>Audit log (one audit per block)</h3>
+  <table class="res"><tr><th>Block</th><th>Audit shown</th><th>Experimenter pressed E</th><th>Audit ended</th><th>Board</th><th>Stress</th><th>Evaluated</th><th>Control</th></tr>
+  ${(S.audits||[]).map(a=>`<tr><td>${a.block}</td><td>${a.shown_wall||'–'}</td><td>${a.started_wall||'–'}</td><td>${a.ended_wall||'–'}</td><td>${a.board??'–'}</td><td>${a.stress??'–'}</td><td>${a.evaluated??'–'}</td><td>${a.control??'–'}</td></tr>`).join('')||'<tr><td colspan="8">No audit recorded.</td></tr>'}</table>
+  <h3>Performance and stress per block</h3>
+  <table class="res"><tr><th>Block</th><th>Guide</th><th>Boards</th><th>Unchecked</th><th>Urgent sent</th><th>Deadline</th><th>Detection</th><th>False marks / board</th><th>Verdict accuracy</th><th>Time / board</th><th>Inspection rules</th><th>Stress before · mid · after</th><th>Stress after removal</th></tr>
+  ${R.map(r=>{const rc=S.recall.find(x=>x.block===r.n);return `<tr><td>${r.n}</td><td>${gname(r.g)}</td><td>${r.boards}</td><td>${r.unchecked}</td><td>${r.urg}</td><td>${r.dl}</td><td>${r.det}</td><td>${r.fa}</td><td>${r.acc}</td><td>${r.tpb}</td><td>${rc?rc.score+'/'+rc.total+' ('+Math.round(100*rc.score/rc.total)+'%)':'–'}</td><td>${r.vpre} · ${r.vmid} · ${r.vpost}</td><td>${r.vrem}</td></tr>`}).join('')}</table>
+  <h3>Inspection-rule test detail</h3>
+  <table class="res"><tr><th>Block</th><th>Board type</th><th>Score</th><th>Type</th><th>Spec.</th><th>Mean conf.</th><th>Part</th><th>Actual type</th><th>Type ✓</th><th>Spec. ✓</th><th>Item ✓</th><th>Conf.</th></tr>
+  ${S.recall.flatMap(rc=>rc.answers.map(a=>`<tr><td>${rc.block}</td><td>${rc.family}</td><td>${rc.score}/${rc.total}</td><td>${rc.typeScore}/${rc.total}</td><td>${rc.specScore}/${rc.total}</td><td>${rc.meanConfidence}</td><td>${a.part}</td><td>${a.partType}</td><td>${a.typeCorrect?'✓':'✗'}</td><td>${a.specCorrect?'✓':'✗'}</td><td>${a.correct?'✓':'✗'}</td><td>${a.confidence}</td></tr>`)).join('')||'<tr><td colspan="12">No rule-test data.</td></tr>'}</table>
+  <h3>Boards worked on during an outage</h3>
+  <table class="res"><tr><th>Block</th><th>Boards affected by outage</th><th>Detection: outage vs normal</th><th>Time / board: outage vs normal</th></tr>
+  ${R.filter(r=>r.g!=='none').map(r=>`<tr><td>${r.n}</td><td>${r.outN}</td><td>${r.detOut} vs ${r.detIn}</td><td>${r.tOut} vs ${r.tIn}</td></tr>`).join('')||'<tr><td colspan="4">No outage in this treatment condition.</td></tr>'}</table>
+  <p class="muted" style="font-size:.85rem">Stress ratings range from 0 to 100. The data files also contain the audit log (block start/end, show/E-press/end-audit times), mouse kinematics per board and per block (jerk, direction entropy, path tortuosity, decision latency, micro-hesitations), questionnaire answers, stress ratings and knowledge-test scores.</p>
+  <p style="margin-top:12px"><b>Download your data file (answers, performance metrics, times, events) with the buttons below and send it to <a href="mailto:michela.carraro@neoma-bs.fr">michela.carraro@neoma-bs.fr</a>.</b></p>
+  <p class="muted" id="sentstat" style="margin-top:12px"></p>
+  <div class="row" style="margin-top:12px"><button class="primary" id="dj">Download data (JSON)</button><button class="primary" id="da">Download all (CSV)</button><button id="dc">Download boards (CSV)</button><button id="dt">Download block times (CSV)</button><button id="dr">Download response sheet (CSV, 1 row)</button><button id="re">Restart</button></div></div>`);
+  const clean=S.boards.map(({_b,_m,...r})=>r);
+  const stamp=ts().slice(0,16).replace(/[:/ ]/g,'-');
+  const fullData={condition:S.armKey,pid:S.pid,session:S.session,sessionStart:S.sessionStart,sessionEnd:S.sessionEnd,blockTimes:TT,blockSeconds:S.blockMs/1000,boards:clean,questionnaires:S.qs,vas:S.vas,ruleKnowledge:S.recall,probes:S.probes,audits:S.audits||[],kinematics:S.kinBlocks||[],events:S.events,summary:R,grade:grade,totPts:totPts,maxPts:maxPts,responseRow:buildRow(grade,totPts,maxPts)};
+  const sent=sendToServer(fullData,'final');
+  const ss=$('#sentstat');if(ss)ss.textContent=sent?'Your data were also sent automatically to the experimenter.':'Automatic sending is not configured; download the file below and email it to the experimenter.';
+  $('#dj').onclick=()=>download(`inspection_${S.armKey}_${stamp}.json`,JSON.stringify(fullData,null,2),'application/json');
+  $('#dc').onclick=()=>{const keys=[...new Set(clean.flatMap(r=>Object.keys(r)))];download(`inspection_${S.armKey}_${stamp}.csv`,[keys.join(',')].concat(clean.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))).join('\n'),'text/csv')};
+  $('#dt').onclick=()=>download(`inspection_${S.armKey}_${stamp}_block_times.csv`,['condition,block,start,end,duration'].concat(TT.map(t=>[S.armKey,t.block,t.start,t.end||'',t.duration].join(','))).join('\n'),'text/csv');
+  $('#da').onclick=()=>{const rows=[];for(const b of clean)rows.push({section:'board',clock:ts(new Date(S.start+(b.start_s||0)*1000)),...b});for(const q of S.qs)rows.push({section:'questionnaire',...q});for(const v of S.vas)rows.push({section:'vas',...v});for(const rc of S.recall)rows.push({section:'rule_knowledge',...rc});for(const p of S.probes)rows.push({section:'probe',...p});for(const a of (S.audits||[]))rows.push({section:'audit',...a});for(const k of (S.kinBlocks||[]))rows.push({section:'kinematics_block',...k});for(const e of S.events)rows.push({section:'event',...e});const keys=['section','clock'].concat([...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>k!=='section'&&k!=='clock'));download(`inspection_${S.armKey}_${stamp}_all.csv`,[keys.join(',')].concat(rows.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))).join('\n'),'text/csv')};
+  $('#dr').onclick=()=>{const row=buildRow(grade,totPts,maxPts);const keys=Object.keys(row);download(`inspection_${S.armKey}_${stamp}_response_sheet.csv`,[keys.join(',')].concat([keys.map(k=>JSON.stringify(row[k]??'')).join(',')]).join('\n'),'text/csv')};
+  $('#re').onclick=()=>location.reload();
+}
+
+/* ============================== session flow ============================== */
+let FAMS={};
+async function run(){
+  await setup();
+  const swap=Math.random()<.5,fA=makeFamily('A',SEEDS.A),fB=makeFamily('B',SEEDS.B);
+  const famT=fA,famX=swap?fB:fA,famY=swap?fA:fB;
+  FAMS={T:famT,[famX.name]:famX,[famY.name]:famY};
+  S.famOf={1:famX.name,2:famY.name,3:famY.name};
+  logEvent('families',{baseline:famX.name,test:famY.name});
+  const res=S.guide?S.arm.res:'none',off=S.arm.withdrawn||!S.guide;
+  const J=P.get('jump');   // test hook: ?jump=2 / ?jump=3 goes straight to that block (add &noprobe=1 to also disable audits)
+  if(!J){
+    await intro();
+    await training(famX);
+    await vasScreen('pre',1);
+    await block(1,famX,'none',[]);
+    await questionnaire(1,'none');
+    await ruleKnowledgeTest(1,famX);
+    await familiarise(famY);   // guidance training for block 2
+    await vasScreen('pre',2);   // pre-block stress rating
+    await block(2,famY,res,[]);
+    await questionnaire(2,res);
+    await ruleKnowledgeTest(2,famY);
+    await vasScreen('pre',3);   // pre-block stress rating
+  }else if(J==='2'){
+    await familiarise(famY);
+    await vasScreen('pre',2);
+    await block(2,famY,res,[]);
+    await questionnaire(2,res);
+    await ruleKnowledgeTest(2,famY);
+  }else if(J==='3'){
+    await vasScreen('pre',3);
+  }
+  if(off)await block(3,famY,'none',[]);else await block(3,famY,res,[]);
+  await questionnaire(3,off?'none':res);
+  await ruleKnowledgeTest(3,famY);
+  await results();
+}
+const SEEDS={A:1101,B:2202,P:3303};
+function printManual(name){
+  const fam=makeFamily(name,SEEDS[name]);document.title='Reference board – board type '+name;
+  const st=document.createElement('style');st.textContent=`@page{size:A4;margin:12mm}html,body{background:#fff}body{font:12pt/1.35 Georgia,serif;color:#111}#app{max-width:none;padding:0}
+  .pm{padding-right:1.5mm}.pm h1{font:700 20pt Georgia,serif;margin:0 0 2mm}.pm .lead{margin:0 0 3mm}.pm .top{display:flex;gap:6mm;align-items:flex-start;margin-bottom:3mm}
+  .pm .how{flex:1;min-width:0;border:1px solid #999;border-radius:2mm;padding:2.5mm 3.5mm}.pm .how b{font-family:system-ui,sans-serif}.pm ol{margin:1mm 0 0;padding-left:5mm}.pm li{margin:.6mm 0}
+  .pm .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm}.pm .snames{font-size:9.5pt}.pm h2{font:700 13pt system-ui,sans-serif;margin:0 0 1mm;background:#e6d39c;padding:1mm 2mm;border-radius:1mm}
+  .pm table{width:100%;border-collapse:collapse;margin-bottom:4.5mm}.pm td{padding:1.9mm 1mm;border-bottom:.3mm dotted #999;vertical-align:middle;font-size:11pt}
+  .pm td:first-child{font:700 12.5pt ui-monospace,monospace;width:10mm}.pm td:nth-child(2){width:19mm}.pm td svg{width:17.5mm;height:14.5mm;display:block;background:#1f6b3a;border-radius:1mm}
+  .pm .key{display:flex;flex-wrap:wrap;gap:2mm 5mm;font-size:10pt;margin-top:1mm}.pm .key span{display:flex;align-items:center;gap:1.5mm}.pm .foot{font-size:10.5pt;color:#444;border-top:.3mm solid #999;padding-top:2mm;margin-top:1mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}`;document.head.appendChild(st);
+  let map=`<svg viewBox="0 0 150 70" width="170" height="80">`;for(let z=0;z<6;z++){const x=4+(z%3)*48,y=4+Math.floor(z/3)*32;map+=`<rect x="${x}" y="${y}" width="44" height="28" fill="#f4ecd2" stroke="#8a7a4a"/><text x="${x+22}" y="${y+19}" font-size="13" text-anchor="middle" fill="#4a3f1f">${z+1}</text>`}map+='</svg>';
+  const ex=(t,a)=>`<svg viewBox="-48 -40 96 80" width="40" height="33" style="background:#1f6b3a;border-radius:1mm">${compSVG({t,a,v:0,x:0,y:0,label:''})}</svg>`;
+  const zone=z=>`<h2>${z+1}</h2><table>`+fam.comps.filter(c=>c.zone===z).map(c=>`<tr><td>${c.label}</td><td>${partIcon(c)}</td><td>${ruleHTML(c)}</td></tr>`).join('')+`</table>`;
+  document.body.innerHTML=`<div id="app"><div class="pm"><h1>Reference board · Board type ${name}${name==='P'?' (practice)':''}</h1>
+  <p class="lead">This board shows what a <b>correct</b> board of type ${name} looks like. It does not tell you whether the board in front of you is correct. You decide that yourself.</p>
+  <div class="top"><div>${map}<div style="font-size:8.5pt;color:#444;text-align:center">The six numbered areas of the board</div></div>
+  <div class="how"><b>How to use this reference board</b><ol><li>Every component on the board has a printed label, like <b>C3</b> or <b>R5</b>.</li><li>Find that label below, under the number of the area where the component sits.</li><li>Compare the component on the board with the picture and text here.</li><li>If the marked end points in a different direction, or the color stripes are different, mark the component as a defect.</li></ol>
+  <div class="key"><span>${ex('C',0)} light stripe = marked end</span><span>${ex('D',0)} white band = marked end</span><span>${ex('U',0)} white notch = marked end</span><span>${ex('R',0)} three color stripes, read left to right or top to bottom</span></div></div></div>
+  <div class="cols"><div>${zone(0)}${zone(3)}</div><div>${zone(1)}${zone(4)}</div><div>${zone(2)}${zone(5)}</div></div>
+  <div class="foot">Missing parts, solder blobs and burn marks are also defects. You can see those without this reference board.</div></div></div>`;
+}
+/* =====================================================================================
+   STUDY 5 PATCH  (paste this whole block into your <script>, directly BEFORE the last line:
+   if(P.get('manual'))printManual(...);else run();
+   It re-assigns existing functions, so nothing else in the file has to change.
+   URL parameters (all optional):
+     ?arm=A|B|C|D|E|F   force the treatment condition (E and F exist only through this parameter)
+     &id=P012           participant ID (goes into file names and the events log)
+     &session=S03       session label
+     &fast=1            test mode: swab times 20/30/40 minutes become 20/30/40 seconds; audit lasts 20 s
+     &gate=1&code=go    every block waits for a start word that the experimenter announces
+     &kt=tf             use the 12-item true/false rule-knowledge test instead of the zone quiz
+     &jump=2|3         test mode: skip everything before block 2 / block 3 (combine with &noprobe=1 to disable audits)
+   Penalty messages appear only on the audit page (count of missed/wrong/unchecked + total); during the task there are none.
+   There is no group comparison. The guidance training for block 2 runs in the 20→30 min post-block-1 gap (interrupted by the +30 min swab).
+   ===================================================================================== */
+(()=>{
+/* ---------- styles: hide experimenter buttons from participants, comparison panel ---------- */
+const st=document.createElement('style');
+st.textContent='body.part .skip{display:none!important}'+
+ '.pen{margin:10px auto;max-width:640px;background:#fdf1ef;border:2px solid #c0392b;border-radius:10px;padding:10px 14px;color:#7a1f14}';
+document.head.appendChild(st);
+
+S.inBlock=false;
+
+/* ---------- mouse kinematics (build g): pointer buffer, per-board jerk/entropy/tortuosity, latencies ---------- */
+/* opt out with ?nokin=1. Raw points are only kept in memory during a block; the autosave stores per-board aggregates. */
+S.kin={raw:[],clicks:[],markers:[],on:false,pop:null,ctx:{}};
+S.kinMark=(type,no)=>{S.kin.markers.push({type,no,t:performance.now()})};
+window.addEventListener('pointermove',e=>{
+  if(!S.kin.on||S.paused)return;
+  let evs=[e];try{if(e.getCoalescedEvents)evs=e.getCoalescedEvents()||[e]}catch(_){}
+  for(const ev of evs)S.kin.raw.push({t:performance.now(),x:ev.clientX,y:ev.clientY});
+  if(S.kin.raw.length>200000)S.kin.raw.splice(0,S.kin.raw.length-200000);
+});
+window.addEventListener('pointerdown',e=>{if(S.kin.on&&!S.paused)S.kin.clicks.push({t:performance.now(),x:e.clientX,y:e.clientY})});
+function kinMetrics(pts){
+  const n=pts.length;if(n<4)return{n,path_px:0,disp_px:0,tort:null,jerk:0,dir_ent:0,reversals:0,hover_ms:0};
+  const w=5,sm=[];                                   // ~80 ms moving-average smoothing at 60 Hz
+  for(let i=0;i<n;i++){let sx=0,sy=0,c=0;for(let j=Math.max(0,i-w+1);j<=i;j++){sx+=pts[j].x;sy+=pts[j].y;c++}sm.push({t:pts[i].t,x:sx/c,y:sy/c})}
+  let path=0;const dirs=[];
+  for(let i=1;i<n;i++){const dx=sm[i].x-sm[i-1].x,dy=sm[i].y-sm[i-1].y,d=Math.hypot(dx,dy);path+=d;dirs.push({d,dx,dy,dt:Math.max(1,sm[i].t-sm[i-1].t)/1000})}
+  const disp=Math.hypot(sm[n-1].x-sm[0].x,sm[n-1].y-sm[0].y);
+  const v=dirs.map(q=>({vx:q.dx/q.dt,vy:q.dy/q.dt,dt:q.dt,ax:0,ay:0}));
+  let hover=0;for(const q of v)if(Math.hypot(q.vx,q.vy)<5)hover+=q.dt*1000;   // px/s below threshold = hovering
+  for(let i=1;i<v.length;i++){const dtm=(v[i].dt+v[i-1].dt)/2;v[i].ax=(v[i].vx-v[i-1].vx)/dtm;v[i].ay=(v[i].vy-v[i-1].vy)/dtm}
+  let jerkSum=0,jerkN=0;
+  for(let i=2;i<v.length;i++){const dtm=(v[i].dt+v[i-1].dt)/2;jerkSum+=Math.hypot((v[i].ax-v[i-1].ax)/dtm,(v[i].ay-v[i-1].ay)/dtm);jerkN++}
+  const bins=new Array(16).fill(0);let tot=0;
+  for(const q of dirs){if(q.d<1)continue;const a=Math.atan2(q.dy,q.dx);bins[((Math.floor((a+Math.PI)/(2*Math.PI)*16))%16+16)%16]++;tot++}
+  let H=0;for(const b of bins)if(b){const p=b/tot;H-=p*Math.log2(p)}
+  let reversals=0;
+  for(let i=2;i<dirs.length;i++){const a=dirs[i-2],b=dirs[i-1],c=dirs[i];if(a.d<1||b.d<1||c.d<1)continue;if(b.dx*c.dx+b.dy*c.dy<0)reversals++}
+  return{n,path_px:+path.toFixed(1),disp_px:+disp.toFixed(1),tort:disp>10?+(path/disp).toFixed(3):null,
+    jerk:jerkN?+(jerkSum/jerkN).toFixed(1):0,dir_ent:+(H/Math.log2(16)).toFixed(3),reversals,hover_ms:Math.round(hover)};
+}
+function kinBlockSummary(n){
+  if(P.get('nokin'))return;
+  const K=S.kin;
+  for(const m of K.markers.filter(m=>m.type==='board_shown')){
+    const end=K.markers.find(e=>e.type==='board_end'&&e.no===m.no&&e.t>=m.t)||null;
+    const t2=end?end.t:(K.raw.length?K.raw[K.raw.length-1].t:m.t);
+    const met=kinMetrics(K.raw.filter(p=>p.t>=m.t&&p.t<=t2));
+    const fc=K.clicks.find(c=>c.t>=m.t&&c.t<=t2);
+    met.init_latency_ms=fc?Math.round(fc.t-m.t):null;      // board shown -> first click
+    const rec=S.boards.find(b=>b.block===n&&b.board===m.no);
+    if(rec)rec.kin=met;
+    logEvent('board_kin',{block:n,board:m.no,...met});
+  }
+  const bm=kinMetrics(K.raw);
+  const boardKins=K.markers.filter(m=>m.type==='board_shown').map(m=>{const rec=S.boards.find(b=>b.block===n&&b.board===m.no);return rec&&rec.kin?rec.kin:null}).filter(Boolean);
+  const dlats=boardKins.map(k=>k.init_latency_ms).filter(x=>x!=null);
+  const pops=S.events.filter(e=>e.type==='pop_pick'&&e.block===n&&e.hes_ms!=null);
+  bm.dec_lat_mean_ms=dlats.length?Math.round(dlats.reduce((a,b)=>a+b,0)/dlats.length):null;   // decision latency: board shown -> first click
+  bm.dec_lat_n=dlats.length;
+  bm.micro_hes_n=pops.length;                                                                // micro-hesitations: popover open -> defect chosen
+  bm.micro_hes_mean_ms=pops.length?Math.round(pops.reduce((a,p)=>a+p.hes_ms,0)/pops.length):null;
+  S.kinBlocks=S.kinBlocks||[];S.kinBlocks.push({block:n,...bm,boards:K.markers.filter(m=>m.type==='board_shown').length});
+  logEvent('block_kin',{block:n,...bm});
+}
+const _popover=popover;
+popover=function(x,y,onPick){
+  S.kin.pop={t:performance.now()};
+  return _popover(x,y,k=>{
+    const hes=S.kin.pop?Math.round(performance.now()-S.kin.pop.t):null;S.kin.pop=null;
+    const c=S.kin.ctx||{};
+    logEvent('pop_pick',{block:S.curBlock??null,k,hes_ms:hes,board:c.boardNo??null,part:c.part??null,defect:(c.part!=null&&c.truth)?(c.truth[c.part]||'none'):null});  // pop opened -> defect label chosen (hes_ms = micro-hesitation)
+    onPick(k);
+  });
+};
+
+/* interface (b): same information, different look */
+const _overlay=overlaySVG;
+overlaySVG=function(fam){
+  if(S.ovVariant!=='b')return _overlay(fam);
+  const cy='#ffb347';let s='<g class="holo" pointer-events="none">';
+  for(const c of fam.comps){
+    const dim={R:[48,20],C:[44,26],D:[40,18],U:[68,44]}[c.t];
+    s+=`<g transform="translate(${c.x},${c.y}) rotate(${c.a})"><rect x="${-dim[0]/2-3}" y="${-dim[1]/2-3}" width="${dim[0]+6}" height="${dim[1]+6}" rx="9" fill="none" stroke="${cy}" stroke-width="2.4"/>`;
+    if(c.t!=='R')s+=`<path d="M${dim[0]/2+6},-8 L${dim[0]/2+20},0 L${dim[0]/2+6},8 Z" fill="${cy}"/>`;
+    s+='</g>';
+    if(c.t==='R'){const hx=c.a===0?c.x-30:c.x+16,hy=c.a===0?c.y-15:c.y-24;
+      s+=`<rect x="${hx-2}" y="${hy-10}" width="34" height="15" rx="5" fill="#3a2500" opacity=".85"/>`+
+      RV[c.v].c.map((k,i)=>`<rect x="${hx+2+i*8}" y="${hy-7}" width="6" height="9" fill="${COL[k]}" stroke="${cy}" stroke-width=".6"/>`).join('')}}
+  return s+`<text x="${W-14}" y="${H-10}" font-size="10" text-anchor="end" fill="${cy}" opacity=".9">AR-B · TIPO ${fam.name}</text></g>`;
+};
+
+/* ---------- penalty tally (shown in the audit when the participant has made mistakes) ---------- */
+function penaltySoFar(n){
+  let miss=0,fa=0,unchecked=0;
+  for(const b of S.boards){if(b.block!==n)continue;miss+=b.miss||0;fa+=b.fa||0;if(b.timed_out)unchecked++}   // this block only
+  const pts=miss*.5+fa*.5+unchecked*1;
+  return{miss,fa,unchecked,pts:+pts.toFixed(1),any:miss+fa+unchecked>0};
+}
+
+/* ---------- setup wrapper: forced arm, IDs, test mode, group reference ---------- */
+const _setup=setup;
+setup=async function(){
+  await _setup();
+  S.pid=P.get('id')||('P'+Date.now().toString(36));S.session=P.get('session')||'';
+  S.fast=P.get('fast')==='1';S.auditLen=120000; // the audit always lasts 2 minutes
+  /* one audit in EVERY block, at a uniform random moment between 3 and 14 min into the block
+     (capped at 99% of the block duration so it always fires inside the block) */
+  const idm=String(S.pid).match(/^[Pp]?(\d{1,3})$/);   // accept only explicit IDs like P1, P01, 7; never digits from the random timestamp fallback
+  S.pnum=idm?+idm[1]:0;
+  if(!S.pnum){try{const k='inspection_pnum';S.pnum=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,String(S.pnum))}catch(e){S.pnum=1+Math.floor(Math.random()*20)}}
+  S.audits=[];
+  {const blkDur=S.blockMs;
+   S.auditPlan={};
+   for(const ablk of [1,2,3]){
+     const minMs=Math.min(3*60000,0.99*blkDur),maxMs=Math.min(14*60000,0.99*blkDur);   // audit anytime between 3 and 14 min into the block
+     let at=minMs+Math.random()*Math.max(0,maxMs-minMs);
+     const hk=P.get('auditat'+ablk);   // test hook: ?auditat1=3&auditat2=12&auditat3=7 (minutes into the block)
+     if(hk)at=Math.min(0.99*blkDur,Math.max(60000,+hk*60000));
+     S.auditPlan[ablk]={at,pnum:S.pnum,minMin:minMs/60000};
+     console.log('[audit] block '+ablk+' at '+(at/60000).toFixed(2)+' min into the block (pnum='+S.pnum+', pid='+S.pid+')');
+     logEvent('audit_plan',{block:ablk,at:Math.round(at),pnum:S.pnum,minMin:minMs/60000});}}
+  logEvent('study5_meta',{pid:S.pid,session:S.session,arm:S.armKey,fast:S.fast});
+  S.probes.push({type:'meta',pid:S.pid,session:S.session,arm:S.armKey});
+};
+const _dl=download;
+download=(name,text,type)=>_dl(String(name).replace(/^inspection_/,'inspection_'+(S.pid||'nopid')+'_'),text,type);
+
+/* ---------- block notice (withdrawal notice, E/F notice, expected performance) ---------- */
+async function blockNotice(n,guidance){
+  const a=S.arm;let msg='';
+  if(n===3){
+    if(a.withdrawn&&S.guide)msg='<b>The guide is not available for this block.</b>';
+    else if(a.res3==='paper')msg='In this block you will have the on-screen manual instead of the AR guide.';
+    else if(a.res3==='ar'&&a.ov3)msg='In this block you will have a different AR guide interface.';
+  }
+  show(`<div class="card"><h2>Block ${n} of 3</h2>${msg?`<p style="font-size:1.1rem">${msg}</p>`:''}
+  <p>During the task, at any moment in this block you may be called for an accountability audit. You will not know when or what you will be asked.</p>
+  ${n===3?sliderQ('q_expect','What percentage of defects do you expect to find in this block?','0%','100%'):''}
+  <div class="row"><button class="primary big" id="n">Start block ${n}</button></div></div>`);
+  await waitClick('#n');
+  if(n===3){S.qs.push({block:3,tag:'expect',guidance,clock:ts(),q_expect:+$('#q_expect').value});logEvent('block3_notice',{message:msg.replace(/<[^>]+>/g,''),guidance})}
+}
+
+/* ---------- block wrapper: gate, notice, E/F support, no mid-block swab ---------- */
+const _block=block;
+block=async function(n,fam,guidance,outages){
+  const a=S.arm;
+  S.ovVariant=null;
+  if(n===3&&a.res3){guidance=a.res3;S.ovVariant=a.ov3||null}
+  await blockNotice(n,guidance);
+  S.inBlock=true;S.curBlock=n;S.curFam=fam;
+  if(!S.auditBoards)S.auditBoards={};S.auditBoards[n]=makeBoard(fam,3);   // audit board: new board with a fixed number of defects (3), provided by the experimenter
+  if(!P.get('nokin')){S.kin.on=true;S.kin.raw.length=0;S.kin.clicks.length=0;S.kin.markers.length=0}
+  try{await _block(n,fam,guidance,[2])}   // [2] = a non-empty outage list that never fires; it switches the old mid-block swab off
+  finally{S.inBlock=false;S.kin.on=false;kinBlockSummary(n)}
+};
+
+/* ---------- the audit: 2 minutes, error rate vs group average, manipulation check ---------- */
+experimenterStop=function(n,getBoard){
+  return new Promise(res=>{
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div class="card" style="border:2px solid #c0392b;max-height:96vh;overflow:auto"><h2 style="color:#c0392b">⚠ Selected for the accountability audit</h2>
+    <p><b>You have been selected for an accountability audit.</b> The experimenter will show you a board with a fixed number of defects on a tablet, and you will have to answer questions about it.</p>
+    <p class="muted">The block clock is paused.</p></div>`;
+    document.body.appendChild(m);
+    const hot=document.createElement('div');hot.title='experimenter only';
+    hot.style.cssText='position:fixed;right:3px;bottom:3px;width:20px;height:20px;border-radius:6px;background:#000;opacity:.12;cursor:pointer;z-index:9999';
+    document.body.appendChild(hot);
+    beep(220,.4,.09,'square');setTimeout(()=>beep(180,.5,.09,'square'),350);
+    let started=false;
+    const key=e=>{if(!e.ctrlKey&&!e.altKey&&(e.key==='e'||e.key==='E'))startReview()};
+    const startReview=()=>{
+      if(started)return;started=true;
+      hot.remove();window.removeEventListener('keydown',key);
+      const g={fam:S.curFam,b:S.auditBoards[n],marks:{},boardNo:'audit-'+n};   // the auditor's fixed board, NOT one inspected by the participant
+      const R=Date.now();S.auditT=R;
+      const pen=penaltySoFar(n);   // penalty shown in the audit = this block only
+      const trig=S.events.filter(e=>e.type==='audit_trigger').pop();
+      logEvent('audit_board_shown',{block:n,board:g?g.boardNo:null,audit_wall:new Date(R).toISOString(),penalty:pen});
+      logEvent('audit_start',{block:n,board:g?g.boardNo:null,audit_wall:new Date(R).toISOString()});   // audit_wall = the moment the experimenter pressed E
+      S.audits.push({block:n,shown_wall:trig?trig.clock:null,shown_ms_into_block:trig?trig.at_ms:null,started_wall:new Date(R).toISOString(),ended_wall:null,board:g?g.boardNo:null,penalty:pen});
+      const penalty=pen.any?`<div class="pen"><b>Penalty in this block: −${pen.pts} points</b>
+        <div class="muted" style="font-size:.8rem;margin-top:4px">In this block — missed defects: ${pen.miss} · wrong marks: ${pen.fa} · boards shipped unchecked: ${pen.unchecked}<br>
+        Each missed defect or wrong mark costs −0.5 points; each board shipped unchecked costs −1 point.</div></div>`
+        :'<p class="muted">No mistakes so far, no penalty.</p>';
+      m.querySelector('.card').innerHTML=`<h2 style="color:#c0392b">Accountability audit</h2>
+        <p class="muted">The block clock is paused. The experimenter is showing you a board on the tablet; answer the questions about each defect.</p>
+        ${penalty}
+        <p class="muted" style="text-align:center;font-size:1.05rem;margin:10px 0">The board is on the experimenter's tablet, not on this screen.</p>
+        <div class="rest" id="exp_t" style="font-size:1.6rem">${fmt(S.auditLen)}</div>`;
+      const end=Date.now()+S.auditLen;let fin=false;
+      const finish=()=>{if(fin)return;fin=true;clearInterval(iv);
+        m.querySelector('.card').innerHTML=`<h2>Quick rating</h2><p class="muted">The block clock is still paused.</p>
+        ${sliderQ('exp_vas','How stressed do you feel right now?','Not at all stressed','Extremely stressed',S.lastVas??0)}
+        ${sliderQ('exp_eval','I felt evaluated by the experimenter.','Not at all','Very much')}
+        ${sliderQ('exp_ctrl','I felt in control of the situation.','Not at all','Completely')}
+        <button class="primary big" id="es2">Back to the task</button>`;
+        m.querySelector('#es2').onclick=()=>{
+          const v=+m.querySelector('#exp_vas').value,ev=+m.querySelector('#exp_eval').value,ct=+m.querySelector('#exp_ctrl').value;
+          pushVas({block:n,tag:'during_exp',v,clock:ts(),t:Date.now()-S.start});
+          S.probes.push({block:n,type:'audit_selected',board:g?g.boardNo:null,stress:v,evaluated:ev,control:ct,penalty:pen,audit_ms:Date.now()-R});
+          logEvent('audit_selected',{block:n,board:g?g.boardNo:null,stress:v,evaluated:ev,control:ct});
+          logEvent('audit_end',{block:n,board:g?g.boardNo:null,audit_wall_end:new Date().toISOString()});
+          const arec=S.audits.filter(a=>a.block===n&&!a.ended_wall).pop();
+          if(arec){arec.ended_wall=new Date().toISOString();arec.stress=v;arec.evaluated=ev;arec.control=ct;arec.duration_ms=Date.now()-R}
+          m.remove();res()};
+      };
+      const iv=setInterval(()=>{const l=end-Date.now(),e=m.querySelector('#exp_t');if(e)e.textContent=fmt(Math.max(0,l));if(l<=0)finish()},250);
+    };
+    hot.onclick=startReview;window.addEventListener('keydown',key);
+  })};
+
+/* ---------- optional: 12-item true/false rule-knowledge test with confidence (?kt=tf) ---------- */
+const TF_ITEMS=[
+ {t:1,s:'Resistors had to have the color stripes shown in the reference.'},
+ {t:1,s:'The marked end of a capacitor had to point in the direction shown in the reference.'},
+ {t:1,s:'A component missing from its position counted as a defect.'},
+ {t:1,s:'A burn mark on a component counted as a defect.'},
+ {t:1,s:'A solder blob on a component counted as a defect.'},
+ {t:1,s:'Stripes in the wrong order counted as a defect even if the colors were right.'},
+ {t:0,s:'Resistors had to be tested electrically.'},
+ {t:0,s:'The board temperature had to be inspected.'},
+ {t:0,s:'Only orientation defects counted.'},
+ {t:0,s:'Every board contained at least one defect.'},
+ {t:0,s:'Small solder blobs were acceptable.'},
+ {t:0,s:'Components had to be inspected in numerical label order.'}];
+async function ruleKnowledgeTestTF(n,fam){
+  const items=TF_ITEMS.map((x,i)=>({...x,id:'S'+(i+1)})).sort(()=>Math.random()-.5);
+  show(`<div class="card" style="max-width:820px"><h2>Inspection rules – Block ${n}</h2>
+  <p class="muted">For each statement: was it part of the inspection procedure? Rate your confidence from 1 (a guess) to 5 (certain). No time limit.</p>
+  ${items.map((it,i)=>`<div class="q"><div class="ql">${i+1}. ${it.s}</div><div class="row"><label class="opt"><input type="radio" name="tf${i}" value="1"> Yes</label><label class="opt"><input type="radio" name="tf${i}" value="0"> No</label><span class="muted" style="margin-left:14px">Confidence</span><select id="tc${i}"><option value="">–</option>${[1,2,3,4,5].map(v=>`<option>${v}</option>`).join('')}</select></div></div>`).join('')}
+  <div id="tfmsg" class="hint" style="color:#c0392b"></div>
+  <div class="row"><button class="primary big" id="n">Submit</button>${skipBtn()}</div></div>`);
+  const out=await new Promise(res=>{
+    $('#n').onclick=()=>{const miss=items.some((it,i)=>!document.querySelector(`input[name="tf${i}"]:checked`)||!$('#tc'+i).value);
+      if(miss){$('#tfmsg').textContent='Answer all statements and give a confidence level.';return}res('ok')};
+    const sk=$('#skip');if(sk)sk.onclick=()=>res('skip')});
+  if(out==='skip'){logEvent('rule_test_skipped',{block:n});return}
+  const answers=items.map((it,i)=>{const a=+document.querySelector(`input[name="tf${i}"]:checked`).value,c=+$('#tc'+i).value,ok=(a===it.t);
+    return{block:n,part:it.id,partType:it.t?'T':'F',zone:'',typeCorrect:ok,specCorrect:ok,correct:ok,confidence:c,answer:a}});
+  const score=answers.filter(a=>a.correct).length;
+  const hits=answers.filter(a=>a.partType==='T'&&a.answer===1).length,fas=answers.filter(a=>a.partType==='F'&&a.answer===1).length;
+  const mc=+(answers.reduce((s,a)=>s+a.confidence,0)/answers.length).toFixed(2);
+  S.recall.push({block:n,family:fam.name,score,total:12,typeScore:score,specScore:score,meanConfidence:mc,hits,falseAlarms:fas,format:'tf',answers,clock:ts(),t:Date.now()-S.start});
+  logEvent('rule_knowledge_test',{block:n,family:fam.name,score,total:12,hits,falseAlarms:fas,meanConfidence:mc,format:'tf'});
+}
+const _rkt=ruleKnowledgeTest;
+ruleKnowledgeTest=function(n,fam){return P.get('kt')==='tf'?ruleKnowledgeTestTF(n,fam):_rkt(n,fam)};
+
+/* ---------- autosave (localStorage) and experimenter backup: Ctrl+Alt+D ---------- */
+const snapshot=()=>({pid:S.pid,arm:S.armKey,session:S.session,savedAt:ts(),hb:S.hb,boards:S.boards.map(({_b,_m,...r})=>r),kinBlocks:S.kinBlocks||[],qs:S.qs,vas:S.vas,recall:S.recall,probes:S.probes,events:S.events});
+setInterval(()=>{try{if(S.pid)localStorage.setItem('inspection_autosave',JSON.stringify(snapshot()))}catch(e){}},10000);
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.altKey&&(e.key==='d'||e.key==='D')){
+    try{ download('inspection_backup_'+(S.armKey||'x')+'_'+Date.now()+'.json',JSON.stringify(snapshot(),null,2),'application/json'); toast('Backup JSON downloaded ✓',2200); }
+    catch(err){ toast('Save failed: '+err.message,3000,'bad'); }
+  }
+});
+/* ---- watchdog + silent autosave: visible liveness dot, 1 s localStorage + sendBeacon, Ctrl+Alt+D backup, Ctrl+Alt+A copy (no on-screen save button) ---- */
+(function(){
+  const d=document.createElement('div');d.id='wd';
+  d.style.cssText='position:fixed;left:3px;bottom:3px;z-index:9999;font:11px ui-monospace,monospace;background:#000;color:#7f7;opacity:.6;padding:2px 6px;border-radius:6px;pointer-events:none;max-width:60vw;overflow:hidden;white-space:nowrap';
+  d.textContent='alive';document.body.appendChild(d);
+  let beat=0;
+  setInterval(()=>{S.hb=performance.now();const last=S.events.length?S.events[S.events.length-1]:null;
+    d.textContent='alive '+ts()+(last?' · last: '+last.type:'')+(S.paused?' · PAUSED':'')+(document.hidden?' · TAB HIDDEN':'');
+    d.style.color=S.paused?'#f66':(document.hidden?'#fd3':'#7f7');
+    try{if(S.pid)localStorage.setItem('inspection_autosave',JSON.stringify(snapshot()))}catch(e){}
+    try{if(S.pid&&(beat++%30===0))sendToServer(snapshot(),'autosave')}catch(e){}},1000);
+  window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='a'||e.key==='A')){try{navigator.clipboard.writeText(JSON.stringify(snapshot()))}catch(_){}}});
+})();
+})();
+/* ===================================== END OF PATCH ===================================== */
+if(P.get('manual'))printManual(['A','B','P'].includes(P.get('manual'))?P.get('manual'):'A');else run();
+</script>
+</body>
+</html>
